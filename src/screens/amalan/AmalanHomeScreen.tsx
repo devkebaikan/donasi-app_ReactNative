@@ -37,6 +37,7 @@ import {formatFullDate, toLocalDate} from '@/utils/formatDate';
 import {getHijriDateLabel} from '@/utils/hijriDate';
 import {
   colors,
+  mushaf,
   spacing,
   radius,
   shadows,
@@ -385,7 +386,7 @@ export default function AmalanHomeScreen(): React.JSX.Element {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.neutral[50],
+    backgroundColor: mushaf.paper,
   },
   band: {
     overflow: 'hidden',

@@ -1,6 +1,13 @@
 import React from 'react';
-import {View, Text, TouchableOpacity, ActivityIndicator, StyleSheet} from 'react-native';
-import {Wallet, CheckCircle} from '@solar-icons/react-native/Linear';
+import {
+  View,
+  Text,
+  Image,
+  TouchableOpacity,
+  ActivityIndicator,
+  StyleSheet,
+} from 'react-native';
+import {CheckCircle} from '@solar-icons/react-native/Linear';
 import {Icon} from '@/components/ui/Icon';
 import {colors, spacing, radius, fontSize, fontWeight} from '@/theme';
 import {formatCurrency} from '@/utils/formatCurrency';
@@ -96,7 +103,11 @@ export function DompetKebaikanListItem({
       accessibilityLabel="Dompet Kebaikan"
       accessibilityState={{selected: isSelected, disabled: isDisabled}}>
       <View style={styles.iconWrapper}>
-        <Icon icon={Wallet} size={22} color={colors.primary[500]} />
+        <Image
+          source={require('@/assets/images/icons/wallet.png')}
+          style={{width: 24, height: 24}}
+          resizeMode="contain"
+        />
       </View>
       <View style={styles.textWrapper}>
         <Text style={styles.title}>Dompet Kebaikan</Text>

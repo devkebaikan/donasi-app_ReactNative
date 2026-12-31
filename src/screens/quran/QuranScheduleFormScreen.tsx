@@ -21,7 +21,7 @@ import {QuranRepeatSelector} from '@/components/shared/QuranRepeatSelector';
 import {useQuranScheduleForm} from '@/hooks/useQuranScheduleForm';
 import type {RootStackNavigationProp, RootStackParamList} from '@/types/navigation';
 import type {Surah} from '@/types/quran';
-import {colors, spacing, radius, fontSize, fontWeight} from '@/theme';
+import {colors, mushaf, spacing, radius, fontSize, fontWeight} from '@/theme';
 
 const MONTHS = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -197,7 +197,7 @@ export default QuranScheduleFormScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.neutral[0],
+    backgroundColor: mushaf.paper,
   },
   loading: {
     flex: 1,

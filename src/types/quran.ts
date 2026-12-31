@@ -1,6 +1,8 @@
 export type Revelation = 'MAKKIYAH' | 'MADANIYAH';
 
 // Metadata surah yang sudah tersedia sekarang, dibaca dari JSON bundled.
+export const EQURAN_SOURCE_LABEL = 'Sumber: eQuran.id • Kemenag RI';
+
 export interface SurahMeta {
   number: number; // 1..114
   nameLatin: string;
@@ -8,6 +10,8 @@ export interface SurahMeta {
   meaning: string;
   totalAyah: number;
   revelation: Revelation;
+  description?: string;
+  audioFull?: Record<string, string>;
 }
 
 export interface Surah extends SurahMeta {
@@ -32,6 +36,7 @@ export interface Ayah {
   arabic: string;
   latin: string;
   translation: string;
+  audio?: Record<string, string>;
 }
 
 export interface SurahAyahs {
@@ -53,7 +58,8 @@ export type Qari =
   | 'juhany'
   | 'qasim'
   | 'sudais'
-  | 'dossari';
+  | 'dossari'
+  | 'dosari';
 
 export interface ReadingPosition {
   surahNumber: number;

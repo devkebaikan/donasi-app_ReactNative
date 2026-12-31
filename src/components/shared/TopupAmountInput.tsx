@@ -1,5 +1,12 @@
-import React from 'react';
-import {View, Text, TextInput, TouchableOpacity, StyleSheet} from 'react-native';
+import React, {useRef} from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  Animated,
+  StyleSheet,
+} from 'react-native';
 import {colors, spacing, radius, fontSize, fontWeight} from '@/theme';
 
 export interface TopupAmountPreset {
@@ -15,6 +22,54 @@ interface TopupAmountInputProps {
   accessibilityLabel?: string;
   onSelectPreset: (amount: number) => void;
   onChangeAmount: (rawDigits: string) => void;
+}
+
+interface AnimatedPresetChipProps {
+  preset: TopupAmountPreset;
+  isSelected: boolean;
+  onPress: (amount: number) => void;
+}
+
+function AnimatedPresetChip({
+  preset,
+  isSelected,
+  onPress,
+}: AnimatedPresetChipProps): React.JSX.Element {
+  const scale = useRef(new Animated.Value(1)).current;
+
+  function handlePress(): void {
+    Animated.sequence([
+      Animated.timing(scale, {
+        toValue: 0.95,
+        duration: 80,
+        useNativeDriver: true,
+      }),
+      Animated.spring(scale, {
+        toValue: 1,
+        friction: 6,
+        tension: 120,
+        useNativeDriver: true,
+      }),
+    ]).start();
+    onPress(preset.amount);
+  }
+
+  return (
+    <Animated.View style={[styles.presetWrapper, {transform: [{scale}]}]}>
+      <TouchableOpacity
+        style={[styles.presetItem, isSelected && styles.presetItemSelected]}
+        onPress={handlePress}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel={preset.label}
+        accessibilityState={{selected: isSelected}}>
+        <Text
+          style={[styles.presetLabel, isSelected && styles.presetLabelSelected]}>
+          {preset.label}
+        </Text>
+      </TouchableOpacity>
+    </Animated.View>
+  );
 }
 
 function formatAmountDisplay(amount: number): string {
@@ -58,23 +113,14 @@ export function TopupAmountInput({
       ) : null}
 
       <View style={styles.presetGrid}>
-        {presets.map(preset => {
-          const isSelected = selectedPreset === preset.amount;
-          return (
-            <TouchableOpacity
-              key={preset.amount}
-              style={[styles.presetItem, isSelected && styles.presetItemSelected]}
-              onPress={() => onSelectPreset(preset.amount)}
-              accessibilityRole="button"
-              accessibilityLabel={preset.label}
-              accessibilityState={{selected: isSelected}}>
-              <Text
-                style={[styles.presetLabel, isSelected && styles.presetLabelSelected]}>
-                {preset.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+        {presets.map(preset => (
+          <AnimatedPresetChip
+            key={preset.amount}
+            preset={preset}
+            isSelected={selectedPreset === preset.amount}
+            onPress={onSelectPreset}
+          />
+        ))}
       </View>
     </View>
   );
@@ -87,7 +133,7 @@ const styles = StyleSheet.create({
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 52,
+    height: 48,
     borderWidth: 1,
     backgroundColor: colors.neutral[0],
     borderColor: colors.neutral[200],
@@ -119,10 +165,12 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing.sm,
   },
-  presetItem: {
+  presetWrapper: {
     flexBasis: '31%',
     flexGrow: 1,
-    minHeight: 44,
+  },
+  presetItem: {
+    minHeight: 42,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -133,7 +181,7 @@ const styles = StyleSheet.create({
   },
   presetItemSelected: {
     borderColor: colors.primary[500],
-    backgroundColor: colors.primary[50],
+    backgroundColor: colors.primary[500],
   },
   presetLabel: {
     fontSize: fontSize.sm,
@@ -141,6 +189,7 @@ const styles = StyleSheet.create({
     color: colors.neutral[900],
   },
   presetLabelSelected: {
-    color: colors.primary[700],
+    color: colors.neutral[0],
+    fontWeight: fontWeight.semiBold,
   },
 });

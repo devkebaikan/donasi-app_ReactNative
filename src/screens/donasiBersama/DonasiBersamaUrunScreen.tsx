@@ -13,7 +13,6 @@ import type {BottomSheetModal} from '@gorhom/bottom-sheet';
 import {
   AltArrowDown,
   ArrowRight,
-  Wallet,
 } from '@solar-icons/react-native/Linear';
 import {HeaderLight} from '@/components/shared/HeaderLight';
 import {NominalBottomSheet} from '@/components/shared/NominalBottomSheet';
@@ -216,7 +215,11 @@ export default function DonasiBersamaUrunScreen(): React.JSX.Element {
               />
             ) : selectedMethod?.type === 'wallet' ? (
               <View style={styles.methodIconWrapper}>
-                <Icon icon={Wallet} size={18} color={colors.primary[500]} />
+                <Image
+                  source={require('@/assets/images/icons/wallet.png')}
+                  style={{width: 20, height: 20}}
+                  resizeMode="contain"
+                />
               </View>
             ) : null}
             <Text

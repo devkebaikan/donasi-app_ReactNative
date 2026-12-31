@@ -1,58 +1,48 @@
-import React from 'react';
+import React, {useMemo, useState} from 'react';
 import {View, Text, FlatList, TouchableOpacity, StyleSheet} from 'react-native';
 import {useNavigation, useRoute, type RouteProp} from '@react-navigation/native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Icon} from '@/components/ui/Icon';
-import {
-  Magnifer,
-  CloseCircle,
-  BookBookmark,
-} from '@solar-icons/react-native/Linear';
+import {Magnifer, BookBookmark} from '@solar-icons/react-native/Linear';
 import {EmptyState} from '@/components/ui/EmptyState';
 import {Button} from '@/components/ui/Button';
-import {QuranChallengeCarousel} from '@/components/shared/QuranChallengeCarousel';
-import {QuranJuzFilterDropdown} from '@/components/shared/QuranJuzFilterDropdown';
-import {DonationSortDirectionToggle} from '@/components/shared/DonationSortDirectionToggle';
+import {TransparentScrollHeader} from '@/components/shared/TransparentScrollHeader';
 import {QuranSurahListItem} from '@/components/shared/QuranSurahListItem';
+import {QuranJuzListItem} from '@/components/shared/QuranJuzListItem';
+import {QuranSourceFooter} from '@/components/shared/QuranSourceFooter';
+import {getJuzList} from '@/services/quranContentService';
 import {useQuranSurahList} from '@/hooks/useQuranSurahList';
 import type {
   QuranTabNavigationProp,
   QuranTabParamList,
   RootStackNavigationProp,
 } from '@/types/navigation';
-import type {ChallengeSummary, Surah, SurahMeta} from '@/types/quran';
-import {colors, spacing, radius, fontSize, fontWeight} from '@/theme';
+import type {JuzRange, Surah, SurahMeta} from '@/types/quran';
+import {colors, spacing} from '@/theme';
 
-// 114 item ringan untuk sekali render, tapi jendela awalnya tetap dibatasi
-// supaya frame pertama tidak menunggu seluruh daftar terpasang.
+type IndexTab = 'surah' | 'juz';
 const INITIAL_RENDER_COUNT = 15;
-
-function keyExtractor(surah: Surah): string {
-  return String(surah.number);
-}
 
 function QuranSurahListScreen(): React.JSX.Element {
   const navigation = useNavigation<QuranTabNavigationProp>();
   const route = useRoute<RouteProp<QuranTabParamList, 'QuranSurahList'>>();
   const insets = useSafeAreaInsets();
+  const [activeTab, setActiveTab] = useState<IndexTab>(
+    route.params?.juz != null ? 'juz' : 'surah',
+  );
 
   const {
     surahs,
-    challenges,
-    keyword,
-    juzFilter,
-    sortDirection,
     hasActiveFilter,
     isEmpty,
-    setJuzFilter,
-    toggleSortDirection,
-    clearKeyword,
     clearAllFilters,
     getResumeAyah,
   } = useQuranSurahList({
     initialSearch: route.params?.search,
     initialJuz: route.params?.juz,
   });
+
+  const juzList = useMemo(() => getJuzList(), []);
 
   function getRootNavigation(): RootStackNavigationProp | undefined {
     return navigation.getParent<RootStackNavigationProp>();
@@ -62,17 +52,6 @@ function QuranSurahListScreen(): React.JSX.Element {
     getRootNavigation()?.navigate('QuranSearch');
   }
 
-  function handlePressChallenge(challenge: ChallengeSummary): void {
-    const root = getRootNavigation();
-    if (challenge.isJoined) {
-      root?.navigate('QuranMyChallenge', {challengeId: challenge.id});
-      return;
-    }
-    root?.navigate('QuranChallenge', {challengeId: challenge.id});
-  }
-
-  // Lanjut dari ayat terakhir yang dibaca; surah yang belum pernah dibuka
-  // dimulai dari ayat 1.
   function handlePressSurah(surah: SurahMeta): void {
     getRootNavigation()?.navigate('QuranReader', {
       surahNumber: surah.number,
@@ -80,97 +59,111 @@ function QuranSurahListScreen(): React.JSX.Element {
     });
   }
 
-  function renderHeader(): React.JSX.Element {
-    return (
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.searchBar}
-          onPress={handlePressSearch}
-          accessibilityRole="button"
-          accessibilityLabel={
-            keyword ? `Pencarian aktif: ${keyword}` : 'Cari surah'
-          }>
-          <Icon icon={Magnifer} size={20} color={colors.neutral[400]} />
-          <Text
-            style={[styles.searchText, keyword ? styles.searchTextActive : null]}
-            numberOfLines={1}>
-            {keyword || 'Cari surah...'}
-          </Text>
-          {keyword ? (
-            <TouchableOpacity
-              onPress={clearKeyword}
-              hitSlop={styles.clearHitSlop}
-              accessibilityRole="button"
-              accessibilityLabel="Hapus pencarian">
-              <Icon icon={CloseCircle} size={20} color={colors.neutral[400]} />
-            </TouchableOpacity>
-          ) : null}
-        </TouchableOpacity>
-
-        <QuranChallengeCarousel
-          challenges={challenges}
-          onPressChallenge={handlePressChallenge}
-        />
-
-        <View style={styles.filterRow}>
-          <QuranJuzFilterDropdown value={juzFilter} onChange={setJuzFilter} />
-          <DonationSortDirectionToggle
-            value={sortDirection}
-            onPress={toggleSortDirection}
-            size="md"
-          />
-        </View>
-      </View>
-    );
-  }
-
-  function renderEmpty(): React.JSX.Element | null {
-    if (!isEmpty) {
-      return null;
-    }
-    return (
-      <View style={styles.empty}>
-        <EmptyState
-          icon={BookBookmark}
-          title="Surah tidak ditemukan"
-          description={
-            juzFilter != null
-              ? 'Tidak ada surah yang cocok di juz ini.'
-              : 'Coba periksa ejaannya, atau cari dengan nomor surah.'
-          }
-        />
-        {juzFilter != null ? (
-          <Button
-            label="Tampilkan Semua Juz"
-            variant="secondary"
-            onPress={() => setJuzFilter(null)}
-          />
-        ) : null}
-        {hasActiveFilter ? (
-          <Button
-            label="Hapus Semua Filter"
-            variant="ghost"
-            onPress={clearAllFilters}
-          />
-        ) : null}
-      </View>
-    );
+  function handlePressJuz(juz: JuzRange): void {
+    getRootNavigation()?.navigate('QuranReader', {
+      surahNumber: juz.startSurah,
+      ayahNumber: juz.startAyah,
+    });
   }
 
   return (
-    <View style={[styles.container, {paddingTop: insets.top}]}>
-      <FlatList
-        data={surahs}
-        keyExtractor={keyExtractor}
-        initialNumToRender={INITIAL_RENDER_COUNT}
-        ListHeaderComponent={renderHeader}
-        ListEmptyComponent={renderEmpty}
-        contentContainerStyle={styles.list}
-        showsVerticalScrollIndicator={false}
-        renderItem={({item}) => (
-          <QuranSurahListItem surah={item} onPress={handlePressSurah} />
-        )}
+    <View style={styles.container}>
+      <TransparentScrollHeader
+        title="Al-Qur'an"
+        alwaysSolid
+        onBack={() => navigation.navigate('QuranHome')}
+        rightSlot={
+          <TouchableOpacity
+            onPress={handlePressSearch}
+            activeOpacity={0.75}
+            className="w-10 h-10 rounded-full items-center justify-center"
+            accessibilityRole="button"
+            accessibilityLabel="Cari surah">
+            <Icon icon={Magnifer} size={20} color={colors.neutral[0]} />
+          </TouchableOpacity>
+        }
       />
+
+      {/* Underline 2-Tab Bar: Surah | Juz */}
+      <View
+        style={{marginTop: insets.top + 56}}
+        className="flex-row bg-[#FFFDF9] border-b border-[#E8DFCC]">
+        <TouchableOpacity
+          onPress={() => setActiveTab('surah')}
+          activeOpacity={0.75}
+          className={`flex-1 py-3 items-center border-b-2 ${
+            activeTab === 'surah' ? 'border-primary-500' : 'border-transparent'
+          }`}>
+          <Text
+            className={`text-sm ${
+              activeTab === 'surah'
+                ? 'font-bold text-primary-700'
+                : 'font-medium text-slate-500'
+            }`}>
+            Surah
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={() => setActiveTab('juz')}
+          activeOpacity={0.75}
+          className={`flex-1 py-3 items-center border-b-2 ${
+            activeTab === 'juz' ? 'border-primary-500' : 'border-transparent'
+          }`}>
+          <Text
+            className={`text-sm ${
+              activeTab === 'juz'
+                ? 'font-bold text-primary-700'
+                : 'font-medium text-slate-500'
+            }`}>
+            Juz
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {activeTab === 'surah' ? (
+        <FlatList<Surah>
+          data={surahs}
+          keyExtractor={item => String(item.number)}
+          initialNumToRender={INITIAL_RENDER_COUNT}
+          ListFooterComponent={<QuranSourceFooter />}
+          ListEmptyComponent={
+            isEmpty ? (
+              <View style={styles.empty}>
+                <EmptyState
+                  icon={BookBookmark}
+                  title="Surah tidak ditemukan"
+                  description="Coba periksa ejaannya, atau cari dengan nomor surah."
+                />
+                {hasActiveFilter ? (
+                  <Button
+                    label="Hapus Filter"
+                    variant="ghost"
+                    onPress={clearAllFilters}
+                  />
+                ) : null}
+              </View>
+            ) : null
+          }
+          contentContainerStyle={styles.list}
+          showsVerticalScrollIndicator={false}
+          renderItem={({item}) => (
+            <QuranSurahListItem surah={item} onPress={handlePressSurah} />
+          )}
+        />
+      ) : (
+        <FlatList<JuzRange>
+          data={juzList}
+          keyExtractor={item => String(item.juzNumber)}
+          initialNumToRender={INITIAL_RENDER_COUNT}
+          ListFooterComponent={<QuranSourceFooter />}
+          contentContainerStyle={styles.list}
+          showsVerticalScrollIndicator={false}
+          renderItem={({item}) => (
+            <QuranJuzListItem juz={item} onPress={handlePressJuz} />
+          )}
+        />
+      )}
     </View>
   );
 }
@@ -180,46 +173,14 @@ export default QuranSurahListScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.neutral[0],
+    backgroundColor: '#FAF8F3',
   },
   list: {
     paddingBottom: spacing['2xl'],
   },
-  header: {
-    gap: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.md,
-  },
-  searchBar: {
-    marginHorizontal: spacing.lg,
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.neutral[100],
-  },
-  searchText: {
-    flex: 1,
-    fontSize: fontSize.sm,
-    color: colors.neutral[400],
-  },
-  searchTextActive: {
-    fontSize: fontSize.md,
-    fontWeight: fontWeight.medium,
-    color: colors.neutral[900],
-  },
-  clearHitSlop: {top: 8, bottom: 8, left: 8, right: 8},
-  filterRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-  },
   empty: {
     paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xl,
     gap: spacing.md,
   },
 });

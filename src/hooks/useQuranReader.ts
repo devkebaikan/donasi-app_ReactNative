@@ -1,6 +1,8 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import {
+  fetchSurahDetail,
+  fetchSurahTafsir,
   getAyahs,
   getSurahAyahs,
   getSurahByNumber,
@@ -57,9 +59,25 @@ export function useQuranReader({
   ayahNumber,
 }: UseQuranReaderParams): State & Actions {
   const queryClient = useQueryClient();
-  const surah = getSurahByNumber(surahNumber);
-  const surahContent = getSurahAyahs(surahNumber);
-  const ayahs = useMemo(() => getAyahs(surahNumber), [surahNumber]);
+  const detailQuery = useQuery({
+    queryKey: queryKeys.quran.surahDetail(surahNumber),
+    queryFn: () => fetchSurahDetail(surahNumber),
+    staleTime: 1000 * 60 * 60 * 24,
+  });
+
+  const tafsirQuery = useQuery({
+    queryKey: queryKeys.quran.tafsir(surahNumber),
+    queryFn: () => fetchSurahTafsir(surahNumber),
+    staleTime: 1000 * 60 * 60 * 24,
+  });
+
+  const surah = detailQuery.data?.surah ?? getSurahByNumber(surahNumber);
+  const surahContent =
+    detailQuery.data?.content ?? getSurahAyahs(surahNumber);
+  const ayahs = useMemo(
+    () => detailQuery.data?.content?.ayahs ?? getAyahs(surahNumber),
+    [detailQuery.data?.content?.ayahs, surahNumber],
+  );
 
   const setPosition = useQuranReadingStore(s => s.setPosition);
 
@@ -186,7 +204,9 @@ export function useQuranReader({
     showTranslation,
     handleAyahVisible,
     toggleBookmark,
-    getTafsirText: (ayah: number) => getTafsir(surahNumber, ayah),
+    getTafsirText: (ayah: number) =>
+      tafsirQuery.data?.find(t => t.ayahNumber === ayah)?.text ??
+      getTafsir(surahNumber, ayah),
     flushProgress,
   };
 }

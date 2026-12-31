@@ -11,8 +11,9 @@ import {
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useNavigation} from '@react-navigation/native';
 import type {BottomSheetModal} from '@gorhom/bottom-sheet';
-import {ArrowLeft, Magnifer, CloseCircle} from '@solar-icons/react-native/Linear';
+import {Magnifer, CloseCircle} from '@solar-icons/react-native/Linear';
 import {Icon} from '@/components/ui/Icon';
+import {TransparentScrollHeader} from '@/components/shared/TransparentScrollHeader';
 import {CategoryPillList} from '@/components/shared/CategoryPillList';
 import {CategoryBottomSheet} from '@/components/shared/CategoryBottomSheet';
 import {FeaturedDonationsSection} from '@/components/shared/FeaturedDonationsSection';
@@ -114,40 +115,44 @@ export default function AllDonationsScreen({
   }
 
   return (
-    <View className="flex-1 bg-white" style={{paddingTop: insets.top}}>
-      {/* Header Search Sticky */}
-      <View className="flex-row items-center px-4 py-2.5 border-b border-neutral-100 gap-3 bg-white">
-        <TouchableOpacity
-          className="min-h-[44px] min-w-[44px] items-center justify-center -ml-2"
-          onPress={handleBack}
-          accessibilityRole="button"
-          accessibilityLabel="Kembali">
-          <Icon icon={ArrowLeft} size={24} color={colors.neutral[800]} />
-        </TouchableOpacity>
-        <View className="flex-1 flex-row items-center bg-neutral-100/90 rounded-full px-3.5 py-2 gap-2">
-          <Icon icon={Magnifer} size={18} color={colors.neutral[400]} />
-          <TextInput
-            className="flex-1 text-xs text-neutral-900 p-0 py-1"
-            placeholder="Cari program donasi.."
-            placeholderTextColor={colors.neutral[400]}
-            value={searchInput}
-            onChangeText={setSearchInput}
-            onSubmitEditing={handleSubmitSearch}
-            returnKeyType="search"
-          />
-          {searchInput ? (
-            <TouchableOpacity
-              onPress={handleClearSearch}
-              accessibilityRole="button"
-              accessibilityLabel="Hapus pencarian">
-              <Icon icon={CloseCircle} size={18} color={colors.neutral[400]} />
-            </TouchableOpacity>
-          ) : null}
-        </View>
-      </View>
+    <View className="flex-1 bg-white">
+      <TransparentScrollHeader
+        title=""
+        alwaysSolid
+        onBack={handleBack}
+        hideRightSpacer
+        centerSlot={
+          <View className="flex-row items-center bg-white rounded-full h-10 px-3.5 gap-2">
+            <Icon icon={Magnifer} size={18} color={colors.neutral[400]} />
+            <TextInput
+              className="flex-1 text-xs text-neutral-900 p-0 py-1"
+              placeholder="Cari program donasi..."
+              placeholderTextColor={colors.neutral[400]}
+              value={searchInput}
+              onChangeText={setSearchInput}
+              onSubmitEditing={handleSubmitSearch}
+              returnKeyType="search"
+            />
+            {searchInput ? (
+              <TouchableOpacity
+                onPress={handleClearSearch}
+                accessibilityRole="button"
+                accessibilityLabel="Hapus pencarian">
+                <Icon
+                  icon={CloseCircle}
+                  size={18}
+                  color={colors.neutral[400]}
+                />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        }
+      />
 
       {/* Quick Category Filter Pills */}
-      <View className="border-b border-neutral-100 bg-white">
+      <View
+        style={{marginTop: insets.top + 56}}
+        className="border-b border-neutral-100 bg-white">
         <CategoryPillList
           categories={categories}
           selectedCategoryId={selectedCategoryId}

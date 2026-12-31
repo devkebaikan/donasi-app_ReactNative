@@ -10,6 +10,7 @@ import {
   type NativeScrollEvent,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { useHome } from '@/hooks/useHome';
 import { useAuthStore } from '@/stores/authStore';
@@ -38,6 +39,7 @@ function showComingSoon(): void {
 
 export default function HomeScreen(): React.JSX.Element {
   const navigation = useNavigation<HomeNavigationProp>();
+  const insets = useSafeAreaInsets();
   const scrollViewRef = useRef<ScrollView>(null);
   const menuSheetRef = useRef<BottomSheetModal>(null);
   const accessToken = useAuthStore(s => s.accessToken);
@@ -208,6 +210,7 @@ export default function HomeScreen(): React.JSX.Element {
       ) : (
         <ScrollView
           ref={scrollViewRef}
+          contentContainerStyle={{ paddingTop: insets.top }}
           contentContainerClassName="pb-12"
           showsVerticalScrollIndicator={false}
           onScroll={handleScroll}

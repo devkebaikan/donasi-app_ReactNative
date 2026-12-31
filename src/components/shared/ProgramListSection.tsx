@@ -84,7 +84,7 @@ export function ProgramListSection({
 
       <View className="mx-4">
         <Button
-          label="Program Lainnya"
+          label="Program lainnya"
           onPress={onPressSeeMore}
           size='md'
           // variant="ghost"

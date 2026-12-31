@@ -17,7 +17,7 @@ import {QuranSurahListItem} from '@/components/shared/QuranSurahListItem';
 import {useQuranChallenge} from '@/hooks/useQuranChallenge';
 import type {RootStackNavigationProp, RootStackParamList} from '@/types/navigation';
 import type {SurahMeta} from '@/types/quran';
-import {colors, spacing} from '@/theme';
+import {colors, mushaf, spacing} from '@/theme';
 
 function QuranChallengeScreen(): React.JSX.Element {
   const navigation = useNavigation<RootStackNavigationProp>();
@@ -156,7 +156,7 @@ export default QuranChallengeScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.neutral[0],
+    backgroundColor: mushaf.paper,
   },
   centered: {
     flex: 1,

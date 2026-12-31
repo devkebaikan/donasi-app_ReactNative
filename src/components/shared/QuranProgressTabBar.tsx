@@ -1,6 +1,6 @@
 import React from 'react';
 import {View, Text, TouchableOpacity, StyleSheet} from 'react-native';
-import {colors, spacing, radius, fontSize, fontWeight} from '@/theme';
+import {colors, mushaf, spacing, radius, fontSize, fontWeight} from '@/theme';
 import type {QuranProgressTab} from '@/types/navigation';
 
 interface TabOption {
@@ -50,8 +50,10 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     marginHorizontal: spacing.lg,
-    backgroundColor: colors.neutral[100],
+    backgroundColor: mushaf.goldSoft,
     borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: mushaf.divider,
     padding: spacing.xs,
     gap: spacing.xs,
   },
@@ -63,15 +65,15 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   tabActive: {
-    backgroundColor: colors.neutral[0],
+    backgroundColor: colors.primary[500],
   },
   label: {
     fontSize: fontSize.sm,
     fontWeight: fontWeight.medium,
-    color: colors.neutral[500],
+    color: mushaf.goldText,
   },
   labelActive: {
-    color: colors.primary[600],
+    color: colors.neutral[0],
     fontWeight: fontWeight.semiBold,
   },
 });

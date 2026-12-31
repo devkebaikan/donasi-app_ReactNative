@@ -22,7 +22,7 @@ import {
   formatImsakValue,
 } from '@/utils/prayerOptions';
 import {DEFAULT_PRAYER_LOCATION} from '@/utils/prayerTime';
-import {colors, spacing} from '@/theme';
+import {mushaf, spacing} from '@/theme';
 import type {RootStackParamList} from '@/types/navigation';
 
 export default function PrayerSettingScreen(): React.JSX.Element {
@@ -290,7 +290,7 @@ export default function PrayerSettingScreen(): React.JSX.Element {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.neutral[0],
+    backgroundColor: mushaf.paper,
   },
   scroll: {
     paddingBottom: spacing['2xl'],

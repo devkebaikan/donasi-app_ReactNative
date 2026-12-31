@@ -9,7 +9,7 @@ import {PrayerSchedulePanel} from '@/components/shared/PrayerSchedulePanel';
 import {PrayerScheduleSkeleton} from '@/components/shared/PrayerScheduleSkeleton';
 import {usePrayerSchedule} from '@/hooks/usePrayerSchedule';
 import {usePrayerLocation} from '@/hooks/usePrayerLocation';
-import {colors, radius, spacing} from '@/theme';
+import {colors, mushaf, radius, spacing} from '@/theme';
 import type {RootStackNavigationProp} from '@/types/navigation';
 
 export default function PrayerScheduleScreen(): React.JSX.Element {
@@ -86,7 +86,7 @@ export default function PrayerScheduleScreen(): React.JSX.Element {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.neutral[0],
+    backgroundColor: mushaf.paper,
   },
   scroll: {
     flexGrow: 1,

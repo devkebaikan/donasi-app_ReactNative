@@ -8,7 +8,7 @@ import {KiblatNeedle} from '@/components/shared/KiblatNeedle';
 import {KaabaMark} from '@/components/shared/KaabaMark';
 import {KiblatCalibrationSheet} from '@/components/shared/KiblatCalibrationSheet';
 import {useKiblat} from '@/hooks/useKiblat';
-import {colors, fontWeight, fontSize, radius, spacing} from '@/theme';
+import {colors, mushaf, fontWeight, fontSize, radius, spacing} from '@/theme';
 
 const COMPASS_SIZE = 280;
 
@@ -116,7 +116,7 @@ export default function KiblatScreen(): React.JSX.Element {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.neutral[0],
+    backgroundColor: mushaf.paper,
   },
   scroll: {
     flexGrow: 1,

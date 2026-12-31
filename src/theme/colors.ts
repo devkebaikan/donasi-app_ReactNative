@@ -105,6 +105,29 @@ export const quranCardGradient = {
   colors: [aurora.gradientStart, colors.secondary[50], aurora.gradientEnd],
 };
 
+// Palet khusus fitur Al-Qur'an & Ibadah:
+// Primary tetap mengikuti skala `colors.primary` (Teal #1EB8B1), sedangkan
+// Secondary-nya adalah Kuning Emas Mushaf (#C89B4F) di atas kertas hangat (#FAF8F3).
+export const mushaf = {
+  paper: '#FAF8F3',
+  card: '#FFFDF9',
+  cardWarm: '#FFFDF8',
+  gold: '#C89B4F',
+  goldPressed: '#B5893F',
+  goldDark: '#9A7230',
+  goldText: '#7A6541',
+  goldSoft: '#F5EFE2',
+  goldLight: '#FDE68A',
+  goldBorder: '#DFCCA6',
+  divider: '#E8DFCC',
+  activeBg: '#EBF9F8',
+  heroGradient: [
+    colors.primary[900],
+    colors.primary[700],
+    colors.primary[500],
+  ] as [string, string, string],
+} as const;
+
 export const colorTokens = {
   background: {
     primary: colors.neutral[0],

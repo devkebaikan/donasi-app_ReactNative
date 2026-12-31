@@ -15,7 +15,7 @@ import {
   ChartSquare as ChartSquareLinear,
   Settings as SettingsLinear,
 } from '@solar-icons/react-native/Linear';
-import {colors, spacing, shadows, fontSize, fontWeight} from '@/theme';
+import {colors, mushaf, spacing, shadows, fontSize, fontWeight} from '@/theme';
 
 interface TabConfig {
   label: string;
@@ -95,10 +95,10 @@ export function QuranBottomMenu({
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    backgroundColor: colors.neutral[0],
+    backgroundColor: mushaf.card,
     paddingTop: spacing.sm,
     borderTopWidth: 1,
-    borderTopColor: colors.neutral[200],
+    borderTopColor: mushaf.divider,
     ...shadows.md,
   },
   tab: {

@@ -243,6 +243,8 @@ export type RootStackParamList = {
     programId?: string;
     programTitle?: string;
     programImageUrl?: string;
+    nominalAchieved?: number;
+    totalDonors?: number;
   } | undefined;
   DonasiRutinJenis: undefined;
   DonasiRutinProgram: undefined;

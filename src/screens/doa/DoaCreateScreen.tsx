@@ -20,6 +20,7 @@ import {useCreateDoa} from '@/hooks/useCreateDoa';
 import {useAuthStore} from '@/stores/authStore';
 import {
   colors,
+  mushaf,
   spacing,
   radius,
   fontSize,
@@ -229,7 +230,7 @@ export default function DoaCreateScreen(): React.JSX.Element {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.neutral[0],
+    backgroundColor: mushaf.paper,
   },
   scroll: {
     padding: spacing.lg,

@@ -6,6 +6,7 @@ import {
   BottomSheetBackdrop,
 } from '@gorhom/bottom-sheet';
 import type {BottomSheetBackdropProps} from '@gorhom/bottom-sheet';
+import {QuranSourceFooter} from '@/components/shared/QuranSourceFooter';
 import {colors, spacing, fontSize, fontWeight} from '@/theme';
 
 interface QuranTafsirSheetProps {
@@ -39,6 +40,7 @@ export const QuranTafsirSheet = forwardRef<
         <Text style={styles.content}>
           {content ?? 'Tafsir belum tersedia untuk ayat ini.'}
         </Text>
+        <QuranSourceFooter compact />
       </BottomSheetScrollView>
     </BottomSheetModal>
   );

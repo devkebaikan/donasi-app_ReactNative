@@ -1,12 +1,12 @@
 import React from 'react';
 import {View, Text, TouchableOpacity, StyleSheet} from 'react-native';
 import {toArabicNumber} from '@/utils/arabicNumber';
-import {colors, fontFamily, spacing, radius, fontSize, fontWeight} from '@/theme';
+import {colors, fontFamily, spacing, fontSize, fontWeight} from '@/theme';
 import type {SurahMeta} from '@/types/quran';
 
 const REVELATION_LABEL: Record<string, string> = {
-  MAKKIYAH: 'Makkiyah',
-  MADANIYAH: 'Madaniyah',
+  MAKKIYAH: 'Makki',
+  MADANIYAH: 'Madani',
 };
 
 interface QuranSurahListItemProps {
@@ -24,18 +24,23 @@ export function QuranSurahListItem({
     <TouchableOpacity
       style={styles.row}
       onPress={() => onPress(surah)}
+      activeOpacity={0.75}
       accessibilityRole="button"
       accessibilityLabel={`Surah ${surah.nameLatin}, ${surah.totalAyah} ayat, ${revelation}`}>
-      <View style={styles.numberBadge}>
+      {/* 8-pointed Rub el Hizb star badge */}
+      <View style={styles.starWrapper}>
+        <View style={styles.starSquare} />
+        <View style={[styles.starSquare, styles.starRotated]} />
         <Text style={styles.number}>{toArabicNumber(surah.number)}</Text>
       </View>
 
       <View style={styles.texts}>
         <Text style={styles.name} numberOfLines={1}>
-          {surah.nameLatin}
+          {surah.nameLatin}{' '}
+          <Text style={styles.meaning}>({surah.meaning})</Text>
         </Text>
         <Text style={styles.meta} numberOfLines={1}>
-          {surah.totalAyah} ayat · {revelation}
+          {revelation} • {surah.totalAyah} Ayat
         </Text>
       </View>
 
@@ -48,47 +53,62 @@ export function QuranSurahListItem({
 
 const styles = StyleSheet.create({
   row: {
-    minHeight: 44,
+    minHeight: 62,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
-    // Garis pemisah antar surah. Hairline supaya menandai batas tanpa
-    // membuat daftar 114 baris terlihat penuh garis.
+    backgroundColor: '#FFFDF9',
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.neutral[200],
+    borderBottomColor: '#E8DFCC',
   },
-  numberBadge: {
-    width: 36,
-    height: 36,
+  starWrapper: {
+    width: 38,
+    height: 38,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.full,
-    backgroundColor: colors.primary[50],
+  },
+  starSquare: {
+    position: 'absolute',
+    width: 28,
+    height: 28,
+    borderRadius: 4,
+    backgroundColor: '#F5EFE2',
+    borderWidth: 1,
+    borderColor: '#DFCCA6',
+  },
+  starRotated: {
+    transform: [{rotate: '45deg'}],
   },
   number: {
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.semiBold,
-    color: colors.primary[700],
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.bold,
+    color: '#7A6541',
+    zIndex: 1,
   },
   texts: {
     flex: 1,
-    gap: spacing.xs,
+    gap: 2,
   },
   name: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.semiBold,
     color: colors.neutral[900],
   },
-  meta: {
+  meaning: {
+    fontWeight: fontWeight.regular,
+    color: colors.neutral[500],
     fontSize: fontSize.sm,
+  },
+  meta: {
+    fontSize: fontSize.xs,
     fontWeight: fontWeight.regular,
     color: colors.neutral[500],
   },
   arabic: {
     fontFamily: fontFamily.arabic,
-    fontSize: fontSize.lg,
+    fontSize: fontSize.xl,
     color: colors.primary[700],
     writingDirection: 'rtl',
   },

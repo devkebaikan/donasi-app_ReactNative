@@ -33,6 +33,7 @@ import {
 import { useAuthStore } from '@/stores/authStore';
 import { openExternalUrl } from '@/utils/openExternalUrl';
 import { openWhatsappCs } from '@/utils/whatsapp';
+import { colors } from '@/theme';
 
 interface HomeHeaderProps {
   onPressSearch: () => void;
@@ -254,27 +255,31 @@ export function HomeHeader({
     },
   ];
 
-  const paddingTop = Math.max(insets.top, 12);
-
   return (
     <>
       <StatusBar
         barStyle="light-content"
-        backgroundColor="transparent"
+        backgroundColor={colors.primary[500]}
         translucent
+      />
+
+      {/* Safe Area Bar untuk jam, baterai & sinyal agar tidak tertabrak banner */}
+      <View
+        style={{ height: insets.top, backgroundColor: colors.primary[500] }}
+        className="absolute top-0 left-0 right-0 z-50"
       />
 
       {/* Main Sticky Header */}
       <Animated.View
-        className={`absolute top-0 left-0 right-0 z-40 border-b ${
+        className={`absolute left-0 right-0 z-40 border-b ${
           isScrolled ? 'shadow-lg' : 'shadow-none'
         }`}
         style={{
-          paddingTop,
+          top: insets.top,
           backgroundColor: headerBgColor,
           borderColor: headerBorderColor,
         }}>
-        <View className="h-16 flex-row items-center justify-between px-3 gap-2.5">
+        <View className="h-14 flex-row items-center justify-between px-3 gap-2.5">
           {/* Logo Brand */}
           <TouchableOpacity
             className="h-9 justify-center items-center shrink-0"

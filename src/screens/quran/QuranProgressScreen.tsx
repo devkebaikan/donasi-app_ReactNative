@@ -32,7 +32,7 @@ import type {
   Schedule,
   SurahReadingHistory,
 } from '@/types/quran';
-import {colors, spacing} from '@/theme';
+import {colors, mushaf, spacing} from '@/theme';
 
 function QuranProgressScreen(): React.JSX.Element {
   const navigation = useNavigation<QuranTabNavigationProp>();
@@ -257,7 +257,7 @@ export default QuranProgressScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.neutral[0],
+    backgroundColor: mushaf.paper,
   },
   scroll: {
     paddingBottom: spacing['2xl'],

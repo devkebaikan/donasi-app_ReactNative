@@ -19,12 +19,23 @@ export function QuranProgressHeader({
   return (
     <View style={[styles.container, {paddingTop: insets.top + spacing.lg}]}>
       <StatusBar
-        translucent={false}
+        translucent
         backgroundColor={colors.primary[500]}
         barStyle="light-content"
       />
+      <View
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: insets.top,
+          backgroundColor: colors.primary[500],
+          zIndex: 10,
+        }}
+      />
       <LinearGradient
-        colors={[colors.primary[200], colors.primary[50], colors.neutral[0]]}
+        colors={[colors.primary[500], colors.primary[50], '#FAF8F3']}
         style={styles.gradient}
       />
       <FloatingOrbs />
@@ -65,7 +76,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: fontSize['2xl'],
     fontWeight: fontWeight.bold,
-    color: colors.neutral[900],
+    color: colors.neutral[0],
   },
   card: {
     flexDirection: 'row',

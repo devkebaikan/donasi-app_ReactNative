@@ -6,19 +6,18 @@ import {
   TouchableOpacity,
   FlatList,
   ScrollView,
-  StatusBar,
   StyleSheet,
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Icon} from '@/components/ui/Icon';
 import {
-  ArrowLeft,
   Magnifer,
   CloseCircle,
   BookBookmark,
 } from '@solar-icons/react-native/Linear';
 import {EmptyState} from '@/components/ui/EmptyState';
+import {TransparentScrollHeader} from '@/components/shared/TransparentScrollHeader';
 import {QuranSurahListItem} from '@/components/shared/QuranSurahListItem';
 import {QuranSearchHistoryList} from '@/components/shared/QuranSearchHistoryList';
 import {useQuranSearch} from '@/hooks/useQuranSearch';
@@ -83,81 +82,83 @@ function QuranSearchScreen(): React.JSX.Element {
   }
 
   return (
-    <View style={[styles.container, {paddingTop: insets.top}]}>
-      <StatusBar barStyle="dark-content" />
+    <View style={styles.container}>
+      <TransparentScrollHeader
+        title=""
+        alwaysSolid
+        onBack={handleBack}
+        hideRightSpacer
+        centerSlot={
+          <View style={styles.inputWrapper}>
+            <Icon icon={Magnifer} size={18} color={colors.neutral[400]} />
+            <TextInput
+              ref={inputRef}
+              style={styles.input}
+              value={keyword}
+              onChangeText={setKeyword}
+              placeholder="Cari surah..."
+              placeholderTextColor={colors.neutral[400]}
+              returnKeyType="search"
+              onSubmitEditing={handleSubmit}
+              autoFocus
+              autoCorrect={false}
+              accessibilityLabel="Cari surah"
+            />
+            {keyword.length > 0 ? (
+              <TouchableOpacity
+                onPress={handleClearInput}
+                hitSlop={styles.clearHitSlop}
+                accessibilityRole="button"
+                accessibilityLabel="Hapus teks pencarian">
+                <Icon
+                  icon={CloseCircle}
+                  size={18}
+                  color={colors.neutral[400]}
+                />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        }
+      />
 
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={handleBack}
-          accessibilityRole="button"
-          accessibilityLabel="Kembali">
-          <Icon icon={ArrowLeft} size={24} color={colors.neutral[700]} />
-        </TouchableOpacity>
-
-        <View style={styles.inputWrapper}>
-          <Icon icon={Magnifer} size={20} color={colors.neutral[400]} />
-          <TextInput
-            ref={inputRef}
-            style={styles.input}
-            value={keyword}
-            onChangeText={setKeyword}
-            placeholder="Cari surah..."
-            placeholderTextColor={colors.neutral[400]}
-            returnKeyType="search"
-            onSubmitEditing={handleSubmit}
-            autoFocus
-            autoCorrect={false}
-            accessibilityLabel="Cari surah"
-          />
-          {keyword.length > 0 ? (
-            <TouchableOpacity
-              onPress={handleClearInput}
-              hitSlop={styles.clearHitSlop}
-              accessibilityRole="button"
-              accessibilityLabel="Hapus teks pencarian">
-              <Icon icon={CloseCircle} size={20} color={colors.neutral[400]} />
-            </TouchableOpacity>
-          ) : null}
-        </View>
-      </View>
-
-      {isSearching ? (
-        hasNoResult ? (
-          <EmptyState
-            icon={BookBookmark}
-            title="Surah tidak ditemukan"
-            description="Coba periksa ejaannya, atau cari dengan nomor surah."
-          />
+      <View style={[styles.body, {paddingTop: insets.top + 56}]}>
+        {isSearching ? (
+          hasNoResult ? (
+            <EmptyState
+              icon={BookBookmark}
+              title="Surah tidak ditemukan"
+              description="Coba periksa ejaannya, atau cari dengan nomor surah."
+            />
+          ) : (
+            <FlatList
+              data={results}
+              keyExtractor={keyExtractor}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.list}
+              renderItem={({item}) => (
+                <QuranSurahListItem surah={item} onPress={handlePressSurah} />
+              )}
+            />
+          )
         ) : (
-          <FlatList
-            data={results}
-            keyExtractor={keyExtractor}
-            keyboardShouldPersistTaps="handled"
+          <ScrollView
             contentContainerStyle={styles.list}
-            renderItem={({item}) => (
-              <QuranSurahListItem surah={item} onPress={handlePressSurah} />
-            )}
-          />
-        )
-      ) : (
-        <ScrollView
-          contentContainerStyle={styles.list}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}>
-          <QuranSearchHistoryList
-            recentSearches={recentSearches}
-            onPressItem={handlePressRecent}
-            onRemoveItem={removeRecentSearch}
-            onClearAll={clearRecentSearches}
-          />
-          {recentSearches.length === 0 ? (
-            <Text style={styles.hint}>
-              Cari surah berdasarkan nama, arti, atau nomornya.
-            </Text>
-          ) : null}
-        </ScrollView>
-      )}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}>
+            <QuranSearchHistoryList
+              recentSearches={recentSearches}
+              onPressItem={handlePressRecent}
+              onRemoveItem={removeRecentSearch}
+              onClearAll={clearRecentSearches}
+            />
+            {recentSearches.length === 0 ? (
+              <Text style={styles.hint}>
+                Cari surah berdasarkan nama, arti, atau nomornya.
+              </Text>
+            ) : null}
+          </ScrollView>
+        )}
+      </View>
     </View>
   );
 }
@@ -167,30 +168,19 @@ export default QuranSearchScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.neutral[0],
+    backgroundColor: '#FAF8F3',
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
+  body: {
+    flex: 1,
   },
   inputWrapper: {
-    flex: 1,
-    minHeight: 44,
+    height: 40,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.neutral[100],
+    borderRadius: radius.full,
+    backgroundColor: colors.neutral[0],
   },
   input: {
     flex: 1,

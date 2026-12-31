@@ -1,5 +1,6 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {View, Text, FlatList, Share, StyleSheet} from 'react-native';
+import LinearGradient from 'react-native-linear-gradient';
 import type {ViewToken} from 'react-native';
 import {useNavigation, useRoute, type RouteProp} from '@react-navigation/native';
 import type {BottomSheetModal} from '@gorhom/bottom-sheet';
@@ -17,6 +18,7 @@ import {QuranSurahNavFooter} from '@/components/shared/QuranSurahNavFooter';
 import {QuranAudioBar} from '@/components/shared/QuranAudioBar';
 import {QuranAyahJumpSheet} from '@/components/shared/QuranAyahJumpSheet';
 import {QuranQariSheet} from '@/components/shared/QuranQariSheet';
+import {QuranSourceFooter} from '@/components/shared/QuranSourceFooter';
 import {useQuranReader} from '@/hooks/useQuranReader';
 import {useQuranAudio} from '@/hooks/useQuranAudio';
 import {useQuranSettingStore} from '@/stores/quranSettingStore';
@@ -24,7 +26,7 @@ import {getQariLabel} from '@/utils/quranAudio';
 import {showToast} from '@/utils/toast';
 import type {RootStackNavigationProp, RootStackParamList} from '@/types/navigation';
 import type {Ayah} from '@/types/quran';
-import {colors, fontFamily, spacing, fontSize, fontWeight} from '@/theme';
+import {colors, mushaf, fontFamily, spacing, fontSize, fontWeight} from '@/theme';
 
 const BISMILLAH = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
 
@@ -293,20 +295,49 @@ function QuranReaderScreen(): React.JSX.Element {
     ],
   );
 
-  const renderHeader = useCallback((): React.JSX.Element | null => {
-    if (!showBismillah) {
-      return null;
-    }
+  const renderHeader = useCallback((): React.JSX.Element => {
+    const revelation =
+      surah?.revelation === 'MADANIYAH' ? 'Madinah' : 'Mekah';
     return (
-      <View style={styles.bismillahBlock}>
-        <Text
-          style={styles.bismillah}
-          accessibilityLabel="Bismillahirrahmanirrahim">
-          {BISMILLAH}
-        </Text>
+      <View style={styles.mushafHeaderWrap}>
+        <LinearGradient
+          colors={mushaf.heroGradient}
+          start={{x: 0, y: 0}}
+          end={{x: 1, y: 1}}
+          style={styles.mushafSurahCard}>
+          <View style={styles.mushafInfoCol}>
+            <Text style={styles.mushafInfoLine}>
+              Surah: {surah?.nameLatin}
+            </Text>
+            <Text style={styles.mushafInfoLine}>
+              Arti: {surah?.meaning}
+            </Text>
+            <Text style={styles.mushafInfoLine}>
+              Ayat: {surah?.totalAyah ?? 0}
+            </Text>
+            <Text style={styles.mushafInfoLine}>Turun: {revelation}</Text>
+          </View>
+          <Text style={styles.mushafSurahArabic}>{surah?.nameArabic}</Text>
+        </LinearGradient>
+        {showBismillah ? (
+          <View style={styles.bismillahBlock}>
+            <Text
+              style={styles.bismillah}
+              accessibilityLabel="Bismillahirrahmanirrahim">
+              {BISMILLAH}
+            </Text>
+          </View>
+        ) : null}
       </View>
     );
-  }, [showBismillah]);
+  }, [
+    showBismillah,
+    surah?.meaning,
+    surah?.nameArabic,
+    surah?.nameLatin,
+    surah?.revelation,
+    surah?.totalAyah,
+  ]);
 
   if (!hasContent) {
     return (
@@ -339,6 +370,7 @@ function QuranReaderScreen(): React.JSX.Element {
   return (
     <View style={styles.container}>
       <QuranReaderHeader
+        surahNumber={route.params.surahNumber}
         surahName={surahName}
         subtitle={subtitle}
         isSaved={isSaved}
@@ -375,14 +407,17 @@ function QuranReaderScreen(): React.JSX.Element {
         onScrollToIndexFailed={handleScrollToIndexFailed}
         ListHeaderComponent={renderHeader}
         ListFooterComponent={
-          <QuranSurahNavFooter
-            previousName={previousSurah?.nameLatin ?? null}
-            nextName={nextSurah?.nameLatin ?? null}
-            onPressPrevious={() =>
-              previousSurah && goToSurah(previousSurah.number, 1)
-            }
-            onPressNext={() => nextSurah && goToSurah(nextSurah.number, 1)}
-          />
+          <View>
+            <QuranSourceFooter />
+            <QuranSurahNavFooter
+              previousName={previousSurah?.nameLatin ?? null}
+              nextName={nextSurah?.nameLatin ?? null}
+              onPressPrevious={() =>
+                previousSurah && goToSurah(previousSurah.number, 1)
+              }
+              onPressNext={() => nextSurah && goToSurah(nextSurah.number, 1)}
+            />
+          </View>
         }
         // Tanpa extraData, baris tidak dirender ulang saat ayat aktif
         // berpindah sehingga sorotannya tidak ikut berpindah.
@@ -481,14 +516,46 @@ export default QuranReaderScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.neutral[0],
+    backgroundColor: '#FAF8F3',
+  },
+  mushafHeaderWrap: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xs,
+    gap: spacing.sm,
+  },
+  mushafSurahCard: {
+    borderRadius: 16,
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  mushafInfoCol: {
+    flex: 1,
+    gap: 2,
+  },
+  mushafInfoLine: {
+    fontSize: fontSize.xs,
+    color: 'rgba(255, 255, 255, 0.92)',
+    fontWeight: fontWeight.medium,
+  },
+  mushafSurahArabic: {
+    fontFamily: fontFamily.arabic,
+    fontSize: 30,
+    lineHeight: 46,
+    color: colors.neutral[0],
   },
   bismillahBlock: {
+    backgroundColor: '#FFFDF8',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E5D7BC',
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.xl,
+    paddingVertical: spacing.md,
     alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: colors.neutral[100],
   },
   bismillah: {
     fontFamily: fontFamily.arabic,

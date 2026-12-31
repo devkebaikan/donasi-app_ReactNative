@@ -7,13 +7,16 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   StatusBar,
+  type NativeSyntheticEvent,
+  type NativeScrollEvent,
 } from 'react-native';
 import {useFocusEffect, useNavigation} from '@react-navigation/native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import type {BottomSheetModal} from '@gorhom/bottom-sheet';
-import {AltArrowRight, FileText, HandMoney, Share, Soundwave, UsersGroupTwoRounded} from '@solar-icons/react-native/Linear';
+import {AltArrowRight, FileText, HandMoney, Soundwave, UsersGroupTwoRounded} from '@solar-icons/react-native/Linear';
 import {EmptyState} from '@/components/ui/EmptyState';
 import {Avatar} from '@/components/ui/Avatar';
-import {HeaderLight} from '@/components/shared/HeaderLight';
+import {TransparentScrollHeader} from '@/components/shared/TransparentScrollHeader';
 import {ProgramInfoCapaian} from '@/components/shared/ProgramInfoCapaian';
 import {ProjectSalurTerdekatSection} from '@/components/shared/ProjectSalurTerdekatSection';
 import {PenggalangDanaAccordion} from '@/components/shared/PenggalangDanaAccordion';
@@ -54,6 +57,7 @@ export default function DetailProgramScreen({
     preservedNominalLabel,
   } = route.params;
   const navigation = useNavigation<RootStackNavigationProp>();
+  const insets = useSafeAreaInsets();
   const isAuthenticated = useAuthStore(s => s.accessToken != null);
   const shareSheetRef = useRef<BottomSheetModal>(null);
   const nominalSheetRef = useRef<BottomSheetModal>(null);
@@ -256,20 +260,14 @@ export default function DetailProgramScreen({
     }
   }
 
-  const shareButton = (
-    <TouchableOpacity
-      className="w-10 h-10 rounded-full items-center justify-center active:bg-white/10"
-      onPress={handleShare}
-      activeOpacity={0.7}
-      accessibilityRole="button"
-      accessibilityLabel="Bagikan program">
-      <Icon
-        icon={Share}
-        size={22}
-        color={colors.neutral[0]}
-      />
-    </TouchableOpacity>
-  );
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  function handleScroll(e: NativeSyntheticEvent<NativeScrollEvent>): void {
+    const nextScrolled = e.nativeEvent.contentOffset.y > 24;
+    if (nextScrolled !== isScrolled) {
+      setIsScrolled(nextScrolled);
+    }
+  }
 
   if (isLoading) {
     return (
@@ -287,10 +285,11 @@ export default function DetailProgramScreen({
   if (isNotFound || !program) {
     return (
       <View className="flex-1 bg-white">
-        <HeaderLight
+        <TransparentScrollHeader
           title="Detail Program"
+          alwaysSolid
           onBack={handleBack}
-          rightSlot={shareButton}
+          onShare={handleShare}
         />
         <EmptyState
           icon={FileText}
@@ -307,19 +306,23 @@ export default function DetailProgramScreen({
 
   return (
     <View className="flex-1 bg-white">
-      {/* Header Bar dengan HeaderLight */}
-      <HeaderLight
+      <TransparentScrollHeader
         title={program.title}
+        isScrolled={isScrolled}
+        belowStatusBar
         onBack={handleBack}
-        rightSlot={shareButton}
+        onShare={handleShare}
       />
 
       <ScrollView
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{paddingTop: insets.top}}
         contentContainerClassName="pb-32">
         {/* Banner Image with Sales Notification */}
-        <View className="relative">
+        <View className="relative bg-neutral-100">
           <Image
             source={{uri: sanitizeImageUrl(program.image || program.imageUrl)}}
             className="w-full h-56 bg-neutral-200"

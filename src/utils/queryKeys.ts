@@ -58,6 +58,11 @@ export const queryKeys = {
     detail: (donationId: string) => ['tracking', 'detail', donationId] as const,
   },
   quran: {
+    surahs: ['quran', 'equran', 'surahs'] as const,
+    surahDetail: (surahNumber: number) =>
+      ['quran', 'equran', 'surah', surahNumber] as const,
+    tafsir: (surahNumber: number) =>
+      ['quran', 'equran', 'tafsir', surahNumber] as const,
     progressSummary: ['quran', 'progress', 'summary'] as const,
     highlightChallenges: ['quran', 'challenges', 'highlight'] as const,
     challengeDetail: (challengeId: string) =>

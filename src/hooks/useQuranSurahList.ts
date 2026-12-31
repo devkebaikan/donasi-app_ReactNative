@@ -1,6 +1,7 @@
 import {useEffect, useMemo, useState} from 'react';
-import {useQueries} from '@tanstack/react-query';
+import {useQueries, useQuery} from '@tanstack/react-query';
 import {
+  fetchSurahs,
   getSurahs,
   normalizeSurahKeyword,
 } from '@/services/quranContentService';
@@ -63,6 +64,13 @@ export function useQuranSurahList({
 
   const localPositions = useQuranReadingStore(s => s.positions);
 
+  const surahsQuery = useQuery({
+    queryKey: queryKeys.quran.surahs,
+    queryFn: fetchSurahs,
+    staleTime: 1000 * 60 * 60 * 24,
+    placeholderData: getSurahs,
+  });
+
   const [challengesQuery, historyQuery] = useQueries({
     queries: [
       {
@@ -79,8 +87,9 @@ export function useQuranSurahList({
 
   const surahs = useMemo(() => {
     const normalizedKeyword = normalizeSurahKeyword(keyword);
+    const sourceSurahs = surahsQuery.data ?? getSurahs();
 
-    const filtered = getSurahs().filter(surah => {
+    const filtered = sourceSurahs.filter(surah => {
       // Keyword dan juz bersifat AND, bukan saling menggantikan.
       const matchesJuz =
         juzFilter == null || surah.juzNumbers.includes(juzFilter);
@@ -101,7 +110,7 @@ export function useQuranSurahList({
 
     // Toggle hanya membalik urutan nomor surah, tidak mengubah kriteria lain.
     return sortDirection === 'asc' ? filtered : [...filtered].reverse();
-  }, [keyword, juzFilter, sortDirection]);
+  }, [keyword, juzFilter, sortDirection, surahsQuery.data]);
 
   // Posisi lokal menang atas riwayat server kalau updatedAt-nya lebih baru —
   // bacaan yang belum sempat ter-sync tetap jadi acuan.

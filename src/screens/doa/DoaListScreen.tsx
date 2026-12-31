@@ -29,6 +29,7 @@ import {useDoaList} from '@/hooks/useDoaList';
 import {useAuthStore} from '@/stores/authStore';
 import {
   colors,
+  mushaf,
   spacing,
   radius,
   shadows,
@@ -350,7 +351,7 @@ export default function DoaListScreen(): React.JSX.Element {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.neutral[50],
+    backgroundColor: mushaf.paper,
   },
   listContent: {
     // Tanpa padding horizontal: band carousel di ListHeaderComponent harus

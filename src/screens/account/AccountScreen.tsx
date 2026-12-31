@@ -15,7 +15,6 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {
   User,
   Pen2,
-  Wallet,
   ClockCircle,
   Book,
   BookBookmark,
@@ -292,8 +291,12 @@ export default function AccountScreen(): React.JSX.Element {
                       {formatCurrency(saldo)}
                     </Text>
                   </View>
-                  <View className="w-10 h-10 rounded-full bg-primary-50 items-center justify-center">
-                    <Icon icon={Wallet} size={20} color={colors.primary[600]} />
+                  <View className="w-10 h-10 rounded-full bg-primary-50 items-center justify-center p-2">
+                    <Image
+                      source={require('@/assets/images/icons/wallet.png')}
+                      className="w-full h-full"
+                      resizeMode="contain"
+                    />
                   </View>
                 </View>
 
@@ -380,7 +383,7 @@ export default function AccountScreen(): React.JSX.Element {
             </View>
             <View className="divide-y divide-slate-50">
               <MenuRow icon={BookBookmark} label="Al-Qur'an" onPress={goToQuran} />
-              <MenuRow
+              {/* <MenuRow
                 icon={ChecklistMinimalistic}
                 label="Amalan Harian"
                 onPress={goToAmalanHome}
@@ -416,7 +419,7 @@ export default function AccountScreen(): React.JSX.Element {
                 onPress={() =>
                   navigation.getParent<RootStackNavigationProp>()?.navigate('MitraList')
                 }
-              />
+              /> */}
             </View>
           </View>
 

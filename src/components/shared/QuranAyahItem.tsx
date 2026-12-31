@@ -1,14 +1,13 @@
 import React from 'react';
-import {View, Text, Pressable, StyleSheet} from 'react-native';
+import {View, Text, Pressable, TouchableOpacity, StyleSheet} from 'react-native';
 import type {AccessibilityActionEvent} from 'react-native';
+import {MenuDots} from '@solar-icons/react-native/Linear';
+import {Icon} from '@/components/ui/Icon';
 import {ARABIC_FONT_SCALE} from '@/stores/quranSettingStore';
 import {toArabicNumber} from '@/utils/arabicNumber';
 import {colors, fontFamily, spacing, fontSize, fontWeight} from '@/theme';
 import type {ArabicFontSize, Ayah} from '@/types/quran';
 
-// Ornate parentheses (U+FD3F & U+FD3E) — pembungkus nomor ayat di mushaf
-// cetak. Dipakai daripada U+06DD karena rendering-nya konsisten di font mana
-// pun, sedangkan U+06DD butuh dukungan font khusus.
 function ayahMarker(ayahNumber: number): string {
   return `﴿${toArabicNumber(ayahNumber)}﴾`;
 }
@@ -18,7 +17,6 @@ const ACTION_ACCESSIBILITY_LABEL = 'Buka pilihan ayat';
 interface QuranAyahItemProps {
   ayah: Ayah;
   surahName: string;
-  /** Ayat yang sedang diputar — disorot supaya mudah diikuti sambil mendengar. */
   isActive: boolean;
   onPress: (ayah: Ayah) => void;
   arabicFontSize: ArabicFontSize;
@@ -46,11 +44,8 @@ function QuranAyahItemComponent({
   }
 
   return (
-    // Tanpa tombol aksi yang selalu terlihat: ayat ditahan untuk membuka
-    // pilihan bagikan/tafsir/salin. Seluruh lebar jadi milik teks, dan tidak
-    // ada tinggi yang terbuang untuk kontrol yang jarang dipakai.
     <Pressable
-      style={[styles.container, isActive && styles.containerActive]}
+      style={[styles.card, isActive && styles.cardActive]}
       onPress={() => onPress(ayah)}
       onLongPress={() => onPressActions(ayah)}
       delayLongPress={300}
@@ -58,8 +53,6 @@ function QuranAyahItemComponent({
       accessibilityLabel={`${surahName} ayat ${ayah.ayahNumber}${
         isActive ? ', sedang diputar' : ''
       }`}
-      // Tekan lama tidak terlihat oleh pengguna screen reader, jadi aksinya
-      // didaftarkan sebagai accessibility action dan diberi petunjuk.
       accessibilityHint="Ketuk untuk memutar ayat ini. Tahan untuk membuka pilihan bagikan, tafsir, dan salin"
       accessibilityActions={[
         {name: 'longpress', label: ACTION_ACCESSIBILITY_LABEL},
@@ -67,9 +60,20 @@ function QuranAyahItemComponent({
       onAccessibilityAction={handleAccessibilityAction}>
       {({pressed}) => (
         <View style={pressed ? styles.pressed : undefined}>
-          {/* Nomor ayat menyatu di ujung teks arab, bukan badge terpisah —
-              seperti mushaf cetak. Karena satu Text, penandanya ikut alur RTL
-              dan selalu mendarat di akhir ayat berapa pun panjangnya. */}
+          {/* Top Bar: Gold Ayah Number + More (...) */}
+          <View style={styles.cardHeader}>
+            <View style={styles.ayahBadge}>
+              <Text style={styles.ayahBadgeText}>{ayah.ayahNumber}</Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => onPressActions(ayah)}
+              hitSlop={{top: 8, bottom: 8, left: 8, right: 8}}
+              accessibilityRole="button"
+              accessibilityLabel={`Pilihan ayat ${ayah.ayahNumber}`}>
+              <Icon icon={MenuDots} size={18} color={colors.neutral[400]} />
+            </TouchableOpacity>
+          </View>
+
           <Text
             style={[
               styles.arabic,
@@ -84,9 +88,7 @@ function QuranAyahItemComponent({
           {showLatin ? <Text style={styles.latin}>{ayah.latin}</Text> : null}
 
           {showTranslation ? (
-            <Text style={styles.translation}>
-              {ayah.ayahNumber}. {ayah.translation}
-            </Text>
+            <Text style={styles.translation}>{ayah.translation}</Text>
           ) : null}
         </View>
       )}
@@ -94,46 +96,61 @@ function QuranAyahItemComponent({
   );
 }
 
-// Daftar ayat panjang dan tiap baris memuat teks arab besar. Tanpa memo,
-// satu render ulang screen berarti seluruh baris yang terlihat digambar
-// ulang — terlihat sebagai kedipan saat menggulir.
 export const QuranAyahItem = React.memo(QuranAyahItemComponent);
 
 const styles = StyleSheet.create({
-  // Sorotan ayat yang sedang diputar. Warna paling muda dari skala primary —
-  // cukup untuk menandai baris tanpa melawan keterbacaan teks arab di atasnya.
-  containerActive: {
-    backgroundColor: colors.primary[50],
+  card: {
+    marginHorizontal: spacing.lg,
+    marginVertical: 6,
+    padding: spacing.lg,
+    borderRadius: 16,
+    backgroundColor: '#FFFDF9',
+    borderWidth: 1,
+    borderColor: '#E8DFCC',
   },
-  container: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    // Garis penutup tiap ayat. Setipis mungkin (hairline) supaya menandai
-    // batas tanpa ikut menarik perhatian dari teksnya.
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.neutral[200],
+  cardActive: {
+    backgroundColor: '#EBF9F8',
+    borderColor: colors.primary[500],
   },
-  // Umpan balik saat ditahan — tanpa ini tekan lama terasa seperti tidak
-  // terjadi apa-apa sampai bottom sheet muncul.
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.sm,
+  },
+  ayahBadge: {
+    minWidth: 26,
+    height: 26,
+    paddingHorizontal: 6,
+    borderRadius: 13,
+    backgroundColor: '#F5EFE2',
+    borderWidth: 1,
+    borderColor: '#DFCCA6',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ayahBadgeText: {
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.bold,
+    color: '#9A7230',
+  },
   pressed: {
-    opacity: 0.6,
+    opacity: 0.7,
   },
   arabic: {
     fontFamily: fontFamily.arabic,
     color: colors.neutral[900],
     textAlign: 'right',
     writingDirection: 'rtl',
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
   },
-  // Lafal latin: tebal-miring, membedakannya dari terjemahan di bawahnya
-  // tanpa perlu warna atau ukuran yang berbeda jauh.
   latin: {
-    fontSize: fontSize.md,
+    fontSize: fontSize.sm,
     fontStyle: 'italic',
     fontWeight: fontWeight.semiBold,
-    color: colors.neutral[700],
-    lineHeight: fontSize.md * 1.6,
-    marginBottom: spacing.sm,
+    color: colors.primary[700],
+    lineHeight: fontSize.sm * 1.6,
+    marginBottom: spacing.xs,
   },
   translation: {
     fontSize: fontSize.md,

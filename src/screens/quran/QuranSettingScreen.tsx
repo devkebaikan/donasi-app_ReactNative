@@ -4,12 +4,14 @@ import {useNavigation} from '@react-navigation/native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Icon} from '@/components/ui/Icon';
 import {Home, TrashBinMinimalistic} from '@solar-icons/react-native/Linear';
+import {TransparentScrollHeader} from '@/components/shared/TransparentScrollHeader';
 import {AccountMenuSection} from '@/components/shared/AccountMenuSection';
 import {AccountMenuItem} from '@/components/shared/AccountMenuItem';
 import {QuranFontSizeSlider} from '@/components/shared/QuranFontSizeSlider';
 import {QuranSettingToggleRow} from '@/components/shared/QuranSettingToggleRow';
 import {QuranQariSelector} from '@/components/shared/QuranQariSelector';
 import {QuranConfirmDialog} from '@/components/shared/QuranConfirmDialog';
+import {QuranSourceFooter} from '@/components/shared/QuranSourceFooter';
 import {useQuranSetting} from '@/hooks/useQuranSetting';
 import type {
   QuranTabNavigationProp,
@@ -47,13 +49,14 @@ function QuranSettingScreen(): React.JSX.Element {
 
   return (
     <View style={styles.container}>
+      <TransparentScrollHeader title="Pengaturan Mushaf" alwaysSolid />
+
       <ScrollView
         contentContainerStyle={[
           styles.scroll,
-          {paddingTop: insets.top + spacing.lg},
+          {paddingTop: insets.top + 68},
         ]}
         showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>Pengaturan</Text>
 
         {/* Tidak ada tombol simpan — tiap perubahan langsung berlaku dan
             langsung tersimpan di perangkat. */}
@@ -103,6 +106,8 @@ function QuranSettingScreen(): React.JSX.Element {
             onPress={handleBackToApp}
           />
         </AccountMenuSection>
+
+        <QuranSourceFooter />
       </ScrollView>
 
       <QuranConfirmDialog
@@ -123,17 +128,11 @@ export default QuranSettingScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.neutral[50],
+    backgroundColor: '#FAF8F3',
   },
   scroll: {
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing['2xl'],
-  },
-  title: {
-    fontSize: fontSize['2xl'],
-    fontWeight: fontWeight.bold,
-    color: colors.neutral[900],
-    marginBottom: spacing.lg,
   },
   qariBlock: {
     paddingVertical: spacing.md,

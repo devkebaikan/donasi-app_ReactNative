@@ -18,7 +18,7 @@ import {QuranLeaveChallengeDialog} from '@/components/shared/QuranLeaveChallenge
 import {useQuranMyChallenge} from '@/hooks/useQuranMyChallenge';
 import type {RootStackNavigationProp, RootStackParamList} from '@/types/navigation';
 import type {ChallengeSurahProgress} from '@/types/quran';
-import {colors, spacing, fontSize, fontWeight} from '@/theme';
+import {colors, mushaf, spacing, fontSize, fontWeight} from '@/theme';
 
 function QuranMyChallengeScreen(): React.JSX.Element {
   const navigation = useNavigation<RootStackNavigationProp>();
@@ -139,7 +139,7 @@ export default QuranMyChallengeScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.neutral[0],
+    backgroundColor: mushaf.paper,
   },
   centered: {
     flex: 1,

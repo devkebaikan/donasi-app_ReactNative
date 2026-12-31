@@ -1,9 +1,8 @@
 import React from 'react';
-import {View, Text, StyleSheet} from 'react-native';
+import {View, Text, Image, StyleSheet} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {CheckCircle} from '@solar-icons/react-native/Linear';
-import {Icon} from '@/components/ui/Icon';
 import {Button} from '@/components/ui/Button';
+import {RUTIN_ASSETS} from '@/assets/images/rutin';
 import {formatCurrency} from '@/utils/formatCurrency';
 import {colors, spacing, radius, fontSize, fontWeight} from '@/theme';
 import type {DonasiRutinSuksesScreenProps} from '@/types/navigation';
@@ -26,7 +25,11 @@ export default function DonasiRutinSuksesScreen({
     <View style={[styles.container, {paddingTop: insets.top}]}>
       <View style={styles.content}>
         <View style={styles.iconWrapper}>
-          <Icon icon={CheckCircle} size={56} color={colors.semantic.success} />
+          <Image
+            source={RUTIN_ASSETS.ilustrasiSukses}
+            style={styles.illustration}
+            resizeMode="contain"
+          />
         </View>
         <Text style={styles.title}>Donasi Rutin Berhasil Diatur</Text>
         <Text style={styles.subtitle}>
@@ -70,6 +73,10 @@ const styles = StyleSheet.create({
   },
   iconWrapper: {
     marginBottom: spacing.md,
+  },
+  illustration: {
+    width: 160,
+    height: 160,
   },
   title: {
     fontSize: fontSize.lg,

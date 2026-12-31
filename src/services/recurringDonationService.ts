@@ -1,8 +1,13 @@
 import {apiClient} from './apiClient';
 import type {ApiResponse} from '@/types/api';
 import type {
+  RecurringApiFrequency,
   RecurringDonation,
   RecurringDonationDetail,
+  RecurringDonationStatus,
+  RutinProgramItem,
+  StoreRutinPayload,
+  StoreRutinResponseData,
   UpdateRecurringDonationPayload,
 } from '@/types/recurringDonation';
 
@@ -10,7 +15,7 @@ export interface MyRutinItem {
   id: string | number;
   status?: string;
   nominal?: number;
-  range_type?: 'daily' | 'weekly' | 'monthly';
+  range_type?: 'hourly' | 'daily' | 'weekly' | 'monthly';
   range?: number | string;
   time?: string;
   program?: {
@@ -21,13 +26,14 @@ export interface MyRutinItem {
   };
 }
 
-export interface MyRutinListResponse {
-  data: MyRutinItem[];
-  meta?: {
-    current_page: number;
-    last_page: number;
-    total: number;
-  };
+export interface MyRutinPaginationMeta {
+  current_page: number;
+  last_page: number;
+  total: number;
+}
+
+export interface MyRutinListResult extends ApiResponse<MyRutinItem[]> {
+  meta?: MyRutinPaginationMeta;
 }
 
 export interface RutinDetailData {
@@ -56,25 +62,52 @@ export interface RutinDetailData {
   };
 }
 
+export interface ProgramSetupData {
+  value?: string;
+}
+
+function getAxiosErrorMessage(error: unknown, fallback: string): string {
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'response' in error &&
+    typeof (error as {response?: {data?: {message?: unknown}}}).response?.data
+      ?.message === 'string'
+  ) {
+    return (error as {response: {data: {message: string}}}).response.data.message;
+  }
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+  return fallback;
+}
+
 /**
  * Fetch list donasi rutin donatur
  * GET /dashboard/donatur/my-rutin?page=1
  */
-export async function getMyRutinList(
-  page = 1,
-): Promise<ApiResponse<MyRutinItem[]>> {
+export async function getMyRutinList(page = 1): Promise<MyRutinListResult> {
   try {
-    const res = await apiClient.get<any>(`/dashboard/donatur/my-rutin?page=${page}`);
+    const res = await apiClient.get<{
+      status?: number | string;
+      data?: MyRutinItem[];
+      meta?: MyRutinPaginationMeta;
+      message?: string;
+    }>(`/dashboard/donatur/my-rutin?page=${page}`);
     return {
-      success: res.data?.status === 200 || res.data?.status === 'success' || Boolean(res.data?.data),
+      success:
+        res.data?.status === 200 ||
+        res.data?.status === 'success' ||
+        Boolean(res.data?.data),
       data: res.data?.data ?? [],
+      meta: res.data?.meta,
       message: res.data?.message ?? '',
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return {
       success: false,
       data: [],
-      message: error?.response?.data?.message || 'Gagal memuat donasi rutin',
+      message: getAxiosErrorMessage(error, 'Gagal memuat donasi rutin'),
     };
   }
 }
@@ -85,19 +118,24 @@ export async function getMyRutinList(
  */
 export async function getRutinDetail(
   slug: string | number,
-): Promise<ApiResponse<RutinDetailData>> {
+): Promise<ApiResponse<RutinDetailData | null>> {
   try {
-    const res = await apiClient.get<any>(`/rutin/detail/${slug}`);
+    const res = await apiClient.get<{
+      data?: RutinDetailData;
+      id?: string | number;
+      message?: string;
+    }>(`/rutin/detail/${slug}`);
+    const payload = res.data?.data ?? (res.data?.id ? (res.data as unknown as RutinDetailData) : null);
     return {
-      success: Boolean(res.data?.data || res.data?.id),
-      data: res.data?.data ?? res.data,
+      success: Boolean(payload),
+      data: payload,
       message: res.data?.message ?? '',
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return {
       success: false,
-      data: null as unknown as RutinDetailData,
-      message: error?.response?.data?.message || 'Gagal memuat detail donasi rutin',
+      data: null,
+      message: getAxiosErrorMessage(error, 'Gagal memuat detail donasi rutin'),
     };
   }
 }
@@ -108,19 +146,24 @@ export async function getRutinDetail(
  */
 export async function stopMyRutin(
   id: string | number,
-): Promise<ApiResponse<any>> {
+): Promise<ApiResponse<unknown>> {
   try {
-    const res = await apiClient.post<any>(`/dashboard/my-rutin/${id}/stop`);
+    const res = await apiClient.post<{
+      status?: number;
+      success?: boolean;
+      data?: unknown;
+      message?: string;
+    }>(`/dashboard/my-rutin/${id}/stop`);
     return {
       success: res.data?.status === 200 || res.data?.success === true,
-      data: res.data?.data,
+      data: res.data?.data ?? null,
       message: res.data?.message ?? 'Donasi rutin berhasil dihentikan',
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return {
       success: false,
       data: null,
-      message: error?.response?.data?.message || 'Gagal menghentikan donasi rutin',
+      message: getAxiosErrorMessage(error, 'Gagal menghentikan donasi rutin'),
     };
   }
 }
@@ -129,19 +172,22 @@ export async function stopMyRutin(
  * Program khusus donasi rutin
  * GET /program-show/rutin
  */
-export async function getRutinPrograms(): Promise<ApiResponse<any[]>> {
+export async function getRutinPrograms(): Promise<ApiResponse<RutinProgramItem[]>> {
   try {
-    const res = await apiClient.get<any>('/program-show/rutin');
+    const res = await apiClient.get<
+      RutinProgramItem[] | {data?: RutinProgramItem[]}
+    >('/program-show/rutin');
+    const items = Array.isArray(res.data) ? res.data : res.data?.data ?? [];
     return {
-      success: Boolean(res.data?.data || Array.isArray(res.data)),
-      data: Array.isArray(res.data) ? res.data : res.data?.data ?? [],
+      success: true,
+      data: items,
       message: '',
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return {
       success: false,
       data: [],
-      message: error?.response?.data?.message || 'Gagal memuat program rutin',
+      message: getAxiosErrorMessage(error, 'Gagal memuat program rutin'),
     };
   }
 }
@@ -152,19 +198,22 @@ export async function getRutinPrograms(): Promise<ApiResponse<any[]>> {
  */
 export async function getProgramSetup(
   type = 'rutin',
-): Promise<ApiResponse<any>> {
+): Promise<ApiResponse<ProgramSetupData | null>> {
   try {
-    const res = await apiClient.get<any>(`/program-setup/${type}`);
+    const res = await apiClient.get<{data?: ProgramSetupData} & ProgramSetupData>(
+      `/program-setup/${type}`,
+    );
+    const data = res.data?.data ?? res.data ?? null;
     return {
-      success: true,
-      data: res.data?.data ?? res.data,
+      success: Boolean(data),
+      data,
       message: '',
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return {
       success: false,
       data: null,
-      message: error?.response?.data?.message || '',
+      message: getAxiosErrorMessage(error, ''),
     };
   }
 }
@@ -174,22 +223,37 @@ export async function getProgramSetup(
  * POST /rutin/store
  */
 export async function storeRutin(
-  payload: any,
-): Promise<ApiResponse<any>> {
+  payload: StoreRutinPayload,
+): Promise<ApiResponse<StoreRutinResponseData | null>> {
   try {
-    const res = await apiClient.post<any>('/rutin/store', payload);
+    const res = await apiClient.post<{
+      status?: number | string;
+      data?: StoreRutinResponseData;
+      message?: string;
+    }>('/rutin/store', payload);
+    const result = res.data?.data ?? null;
     return {
-      success: res.data?.status === 200 || res.data?.status === 'success' || Boolean(res.data?.data),
-      data: res.data?.data ?? res.data,
+      success:
+        res.data?.status === 200 ||
+        res.data?.status === 'success' ||
+        Boolean(result?.invoice),
+      data: result,
       message: res.data?.message ?? '',
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return {
       success: false,
       data: null,
-      message: error?.response?.data?.message || 'Gagal menyimpan donasi rutin',
+      message: getAxiosErrorMessage(error, 'Gagal menyimpan donasi rutin'),
     };
   }
+}
+
+function toLegacyFrequency(rangeType?: string): RecurringApiFrequency {
+  if (rangeType === 'weekly' || rangeType === 'monthly') {
+    return rangeType;
+  }
+  return 'daily';
 }
 
 // Legacy fallback methods to support existing hooks during migration
@@ -202,10 +266,10 @@ export async function getRecurringDonations(): Promise<
     programTitle: item.program?.title ?? 'Donasi Rutin',
     programImageUrl: item.program?.image ?? '',
     amount: item.nominal ?? 0,
-    frequency: (item.range_type || 'daily') as any,
+    frequency: toLegacyFrequency(item.range_type),
     scheduleTime: item.time || '08:00',
     startDate: '',
-    status: (item.status === 'active' ? 'AKTIF' : 'JEDA') as any,
+    status: (item.status === 'active' ? 'AKTIF' : 'JEDA') as RecurringDonationStatus,
     totalDonated: item.nominal ?? 0,
   }));
   return {
@@ -227,10 +291,10 @@ export async function getRecurringDonationDetail(
       programTitle: item?.program?.title ?? 'Donasi Rutin',
       programImageUrl: item?.program?.image ?? '',
       amount: item?.nominal ?? 0,
-      frequency: (item?.range_type || 'daily') as any,
+      frequency: toLegacyFrequency(item?.range_type),
       scheduleTime: item?.time || '08:00',
       startDate: item?.created_at ?? '',
-      status: (item?.status === 'active' ? 'AKTIF' : 'JEDA') as any,
+      status: (item?.status === 'active' ? 'AKTIF' : 'JEDA') as RecurringDonationStatus,
       totalDonated: item?.summary?.total_donasi ?? item?.nominal ?? 0,
       history: [],
     },
@@ -252,13 +316,18 @@ export async function updateRecurringDonation(
 export async function pauseRecurringDonation(
   recurringId: string,
 ): Promise<ApiResponse<RecurringDonation>> {
-  return stopMyRutin(recurringId);
+  const res = await stopMyRutin(recurringId);
+  return {
+    success: res.success,
+    data: {} as RecurringDonation,
+    message: res.message,
+  };
 }
 
 export async function resumeRecurringDonation(
-  recurringId: string,
+  _recurringId: string,
 ): Promise<ApiResponse<RecurringDonation>> {
-  return {success: true, data: {} as any, message: ''};
+  return {success: true, data: {} as RecurringDonation, message: ''};
 }
 
 export async function stopRecurringDonation(

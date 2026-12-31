@@ -1,7 +1,13 @@
 import {useMemo, useState} from 'react';
-import {searchSurahs} from '@/services/quranContentService';
+import {useQuery} from '@tanstack/react-query';
+import {
+  fetchSurahs,
+  getSurahs,
+  searchSurahs,
+} from '@/services/quranContentService';
 import {useQuranSearchStore} from '@/stores/quranSearchStore';
 import {useDebouncedValue} from '@/hooks/useDebouncedValue';
+import {queryKeys} from '@/utils/queryKeys';
 import type {SurahMeta} from '@/types/quran';
 
 const FILTER_DEBOUNCE_MS = 300;
@@ -33,9 +39,16 @@ export function useQuranSearch(): State & Actions {
   const removeRecentSearch = useQuranSearchStore(s => s.removeRecentSearch);
   const clearRecentSearches = useQuranSearchStore(s => s.clearRecentSearches);
 
+  const surahsQuery = useQuery({
+    queryKey: queryKeys.quran.surahs,
+    queryFn: fetchSurahs,
+    staleTime: 1000 * 60 * 60 * 24,
+    placeholderData: getSurahs,
+  });
+
   const results = useMemo(
-    () => searchSurahs(debouncedKeyword),
-    [debouncedKeyword],
+    () => searchSurahs(debouncedKeyword, surahsQuery.data),
+    [debouncedKeyword, surahsQuery.data],
   );
 
   // Dibaca dari keyword mentah, bukan yang ter-debounce, supaya riwayat

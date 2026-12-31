@@ -1,131 +1,122 @@
-import {useCallback, useState} from 'react';
+import {useCallback, useEffect, useState} from 'react';
 import {useAuthStore} from '@/stores/authStore';
-import {
-  createRecurringDonation,
-  DONATION_ADMIN_FEE,
-  getPaymentMethods,
-  prepayRecurringDonation,
-} from '@/services/donationService';
+import {getPaymentMethods} from '@/services/donationService';
+import {getPaymentMethodGroup} from '@/utils/paymentMethodGroup';
 import {getWalletBalance} from '@/services/homeService';
+import {getProgramSetup, storeRutin} from '@/services/recurringDonationService';
 import {showToast} from '@/utils/toast';
 import {formatCurrency} from '@/utils/formatCurrency';
 import type {CreateDonationResult, PaymentMethod} from '@/types/payment';
-import {FREQUENCY_TO_API} from '@/types/recurringDonation';
-import type {
-  CreateRecurringDonationResult,
-  RecurringDonationTab,
-  RecurringFrequency,
+import {
+  RECURRING_INTENT,
+  type RecurringDonationTab,
+  type RecurringSetupIntent,
+  type RutinRangeType,
+  type StoreRutinPayload,
 } from '@/types/recurringDonation';
 
-export const MIN_RECURRING_SALDO_AMOUNT = 1_000;
-export const MIN_RECURRING_BAYAR_AMOUNT = 2_000;
+export const MIN_RECURRING_AMOUNT = 1_000;
 
+const DAY_TO_API: Record<string, string> = {
+  Senin: 'Monday',
+  Selasa: 'Tuesday',
+  Rabu: 'Wednesday',
+  Kamis: 'Thursday',
+  Jumat: 'Friday',
+  Sabtu: 'Saturday',
+  Minggu: 'Sunday',
+};
 
 function pad(value: number): string {
   return value.toString().padStart(2, '0');
 }
 
-interface Params {
-  programId: string;
+function normalizePhone(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return '';
+  }
+  return trimmed.startsWith('0') ? trimmed : `0${trimmed}`;
 }
 
-type State = {
-  activeTab: RecurringDonationTab;
-  amount: number;
-  selectedPreset: number | null;
-  frequency: RecurringFrequency;
-  scheduleHour: number;
-  scheduleMinute: number;
-  isOnBehalfEnabled: boolean;
-  onBehalfOf: string;
-  isPrayerEnabled: boolean;
-  prayer: string;
-  repeatCount: number;
-  repeatCountError: string | null;
-  amountError: string | null;
-  adminFee: number;
-  donaturName: string;
-  donaturPhone: string;
-  paymentMethods: PaymentMethod[];
-  isLoadingMethods: boolean;
-  selectedMethod: PaymentMethod | null;
-  methodError: string | null;
-  walletBalance: number;
-  isLoadingWalletBalance: boolean;
-  isWalletInsufficient: boolean;
-  isSubmitting: boolean;
-};
+interface UseDonasiRutinSetupParams {
+  intent: RecurringSetupIntent;
+  initialProgramId?: string;
+}
 
-type Actions = {
-  setActiveTab: (tab: RecurringDonationTab) => void;
-  selectPreset: (amount: number) => void;
-  setCustomAmount: (rawDigits: string) => void;
-  setFrequency: (frequency: RecurringFrequency) => void;
-  setScheduleHour: (hour: number) => void;
-  setScheduleMinute: (minute: number) => void;
-  setIsOnBehalfEnabled: (value: boolean) => void;
-  setOnBehalfOf: (value: string) => void;
-  setIsPrayerEnabled: (value: boolean) => void;
-  setPrayer: (value: string) => void;
-  setRepeatCount: (value: number) => void;
-  setDonaturName: (value: string) => void;
-  setDonaturPhone: (value: string) => void;
-  loadPaymentMethods: () => Promise<void>;
-  loadWalletBalance: () => Promise<void>;
-  selectMethod: (method: PaymentMethod) => void;
-  submitSaldo: () => Promise<CreateRecurringDonationResult | null>;
-  submitBayar: () => Promise<CreateDonationResult | null>;
-};
-
-export function useDonasiRutinSetup({programId}: Params): State & Actions {
+export function useDonasiRutinSetup({
+  intent,
+  initialProgramId = '',
+}: UseDonasiRutinSetupParams) {
   const isAuthenticated = useAuthStore(s => s.accessToken != null);
+  const intentConfig = intent === 'program' ? null : RECURRING_INTENT[intent];
 
-  // Tab pertama = "Bayar Sekarang", sesuai urutan di DonasiRutinTabBar.
+  const [resolvedProgramId, setResolvedProgramId] = useState(initialProgramId);
   const [activeTab, setActiveTab] = useState<RecurringDonationTab>('bayar');
   const [amount, setAmount] = useState(5_000);
   const [selectedPreset, setSelectedPreset] = useState<number | null>(5_000);
-  const [frequency, setFrequency] = useState<RecurringFrequency>('harian');
-  const [scheduleHour, setScheduleHour] = useState(8);
-  const [scheduleMinute, setScheduleMinute] = useState(0);
-  const [isOnBehalfEnabled, setIsOnBehalfEnabled] = useState(false);
-  const [onBehalfOf, setOnBehalfOf] = useState('');
-  const [isPrayerEnabled, setIsPrayerEnabled] = useState(false);
+  const [rangeType, setRangeType] = useState<RutinRangeType>(
+    intentConfig?.defaultRangeType ?? 'daily',
+  );
+  const [selectedDay, setSelectedDay] = useState<string>(
+    intentConfig?.lockedDay ?? 'Jumat',
+  );
+  const [selectedDate, setSelectedDateState] = useState<string>('');
+  const [dateError, setDateError] = useState<string | null>(null);
+  const [hourInterval, setHourInterval] = useState<number>(1);
+  const [scheduleHour, setScheduleHour] = useState<number>(
+    intentConfig?.defaultHour ?? 8,
+  );
+  const [scheduleMinute, setScheduleMinute] = useState<number>(
+    intentConfig?.defaultMinute ?? 0,
+  );
+  const [commitment, setCommitmentState] = useState<number>(
+    intentConfig?.defaultCommitment ?? 3,
+  );
+  const [atasNama, setAtasNama] = useState('');
   const [prayer, setPrayer] = useState('');
-  const [repeatCount, setRepeatCountState] = useState(30);
-  const [repeatCountError, setRepeatCountError] = useState<string | null>(null);
-  const [amountError, setAmountError] = useState<string | null>(null);
   const [donaturName, setDonaturName] = useState('');
   const [donaturPhone, setDonaturPhone] = useState('');
 
+  const [amountError, setAmountError] = useState<string | null>(null);
+  const [commitmentError, setCommitmentError] = useState<string | null>(null);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
   const [isLoadingMethods, setIsLoadingMethods] = useState(false);
-  const [selectedMethod, setSelectedMethod] = useState<PaymentMethod | null>(null);
+  const [selectedMethod, setSelectedMethod] = useState<PaymentMethod | null>(
+    null,
+  );
   const [methodError, setMethodError] = useState<string | null>(null);
 
   const [walletBalance, setWalletBalance] = useState(0);
   const [isLoadingWalletBalance, setIsLoadingWalletBalance] = useState(false);
-
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Pola sama dengan useTopup: preset menyorot chip, ketik manual melepas
-  // sorotan chip manapun.
-  function selectPreset(value: number): void {
-    setAmount(value);
-    setSelectedPreset(value);
-    setAmountError(null);
-  }
+  const isLocked = intentConfig?.isLocked ?? false;
+  const isCommitmentLocked = intentConfig?.isCommitmentLocked ?? false;
+  const lockedDay = intentConfig?.lockedDay;
+  const showAtasNama = intentConfig?.showAtasNama ?? false;
+  const isBayarTab = activeTab === 'bayar';
+  const totalPayable = isBayarTab ? amount * Math.max(1, commitment) : amount;
+  const isWalletInsufficient =
+    isAuthenticated && !isLoadingWalletBalance && walletBalance < amount;
 
-  function setCustomAmount(rawDigits: string): void {
-    const value = Number(rawDigits) || 0;
-    setAmount(value);
-    setSelectedPreset(null);
-    setAmountError(null);
-  }
-
-  function setRepeatCount(value: number): void {
-    setRepeatCountState(value);
-    setRepeatCountError(null);
-  }
+  useEffect(() => {
+    if (initialProgramId) {
+      setResolvedProgramId(initialProgramId);
+      return;
+    }
+    let mounted = true;
+    async function loadSetupProgram(): Promise<void> {
+      const res = await getProgramSetup('rutin');
+      if (mounted && res.success && res.data?.value) {
+        setResolvedProgramId(String(res.data.value));
+      }
+    }
+    loadSetupProgram();
+    return () => {
+      mounted = false;
+    };
+  }, [initialProgramId]);
 
   const loadPaymentMethods = useCallback(async (): Promise<void> => {
     setIsLoadingMethods(true);
@@ -135,7 +126,11 @@ export function useDonasiRutinSetup({programId}: Params): State & Actions {
         showToast(response.message);
         return;
       }
-      setPaymentMethods(response.data.filter(method => method.type !== 'wallet'));
+      setPaymentMethods(
+        response.data.filter(
+          m => getPaymentMethodGroup(m.type) === 'bank_transfer',
+        ),
+      );
     } catch {
       showToast('Tidak dapat terhubung.');
     } finally {
@@ -161,86 +156,149 @@ export function useDonasiRutinSetup({programId}: Params): State & Actions {
     }
   }, [isAuthenticated]);
 
+  function selectPreset(value: number): void {
+    setAmount(value);
+    setSelectedPreset(value);
+    setAmountError(null);
+  }
+
+  function setCustomAmount(rawDigits: string): void {
+    const value = Number(rawDigits) || 0;
+    setAmount(value);
+    setSelectedPreset(null);
+    setAmountError(null);
+  }
+
+  function setSelectedDate(raw: string): void {
+    const digits = raw.replace(/\D/g, '');
+    setDateError(null);
+    if (!digits) {
+      setSelectedDateState('');
+      return;
+    }
+    const numeric = Number(digits);
+    setSelectedDateState(numeric > 28 ? '28' : digits);
+  }
+
+  function setCommitment(value: number): void {
+    setCommitmentState(value);
+    setCommitmentError(null);
+  }
+
   function selectMethod(method: PaymentMethod): void {
     setMethodError(null);
     setSelectedMethod(method);
   }
 
-  // Sengaja tidak di-gate oleh `isAuthenticated` — saldo guest dipaksa 0 di
-  // `loadWalletBalance`, dan tab ini tidak punya gate login terpisah seperti
-  // Dompet Kebaikan di alur-donasi, jadi validasi saldo harus tetap berlaku.
-  const isWalletInsufficient = !isLoadingWalletBalance && walletBalance < amount;
-
-  async function submitSaldo(): Promise<CreateRecurringDonationResult | null> {
-    // Batas minimal ini dulu dijaga NominalBottomSheet. Nominal sekarang
-    // diketik langsung di form, jadi validasinya pindah ke sini.
-    if (amount < MIN_RECURRING_SALDO_AMOUNT) {
-      setAmountError(`Nominal minimal ${formatCurrency(MIN_RECURRING_SALDO_AMOUNT)}`);
-      return null;
+  function buildRangeValue(): string {
+    if (rangeType === 'weekly') {
+      return DAY_TO_API[selectedDay] ?? 'Friday';
     }
-    if (isWalletInsufficient) {
-      showToast('Saldo Saku Berbagi tidak cukup. Silakan top up terlebih dahulu.');
-      return null;
+    if (rangeType === 'monthly') {
+      return String(Number(selectedDate));
     }
-
-    setIsSubmitting(true);
-    try {
-      const response = await createRecurringDonation({
-        programId,
-        amount,
-        frequency: FREQUENCY_TO_API[frequency],
-        scheduleTime: `${pad(scheduleHour)}:${pad(scheduleMinute)}`,
-        onBehalfOf: isOnBehalfEnabled ? onBehalfOf || undefined : undefined,
-        prayer: isPrayerEnabled ? prayer || undefined : undefined,
-      });
-      if (!response.success) {
-        showToast(response.message);
-        return null;
-      }
-      return response.data;
-    } catch {
-      showToast('Tidak dapat terhubung.');
-      return null;
-    } finally {
-      setIsSubmitting(false);
+    if (rangeType === 'hourly') {
+      return String(hourInterval);
     }
+    return '1';
   }
 
-  async function submitBayar(): Promise<CreateDonationResult | null> {
-    if (amount < MIN_RECURRING_BAYAR_AMOUNT) {
-      setAmountError(`Nominal minimal ${formatCurrency(MIN_RECURRING_BAYAR_AMOUNT)}`);
-      return null;
-    }
-    if (repeatCount <= 0) {
-      setRepeatCountError('Jumlah pengulangan harus lebih dari 0');
-      return null;
-    }
-    if (!selectedMethod) {
-      setMethodError('Pilih metode pembayaran');
+  async function submit(): Promise<CreateDonationResult | null> {
+    if (!isAuthenticated && !isBayarTab) {
+      showToast('Silakan login untuk menggunakan Saku Kebaikan');
       return null;
     }
 
-    setIsSubmitting(true);
-    try {
-      const response = await prepayRecurringDonation({
-        programId,
-        amount,
-        frequency: FREQUENCY_TO_API[frequency],
-        scheduleTime: `${pad(scheduleHour)}:${pad(scheduleMinute)}`,
-        onBehalfOf: isOnBehalfEnabled ? onBehalfOf || undefined : undefined,
-        prayer: isPrayerEnabled ? prayer || undefined : undefined,
-        repeatCount,
-        paymentMethodId: String(selectedMethod.id),
-        donaturName: donaturName || 'Hamba Allah',
-        donaturPhone,
-      });
-      if (!response.success) {
-        showToast(response.message);
+    const cleanName = donaturName.trim();
+    const cleanPhone = normalizePhone(donaturPhone);
+    if (!isAuthenticated && (!cleanName || !cleanPhone)) {
+      showToast('Nama dan nomor telepon wajib diisi');
+      return null;
+    }
+
+    if (amount < MIN_RECURRING_AMOUNT) {
+      setAmountError(`Nominal minimal ${formatCurrency(MIN_RECURRING_AMOUNT)}`);
+      return null;
+    }
+
+    if (rangeType === 'monthly') {
+      const dateNum = Number(selectedDate);
+      if (!selectedDate || !Number.isFinite(dateNum) || dateNum < 1 || dateNum > 28) {
+        const msg = 'Tanggal bulanan wajib diisi (1–28)';
+        setDateError(msg);
+        showToast(msg);
         return null;
       }
-      return response.data;
+    }
+
+    if (!isBayarTab && isWalletInsufficient) {
+      showToast('Saldo Saku Kebaikan tidak mencukupi');
+      return null;
+    }
+
+    if (isBayarTab) {
+      if (commitment <= 0) {
+        setCommitmentError('Durasi komitmen minimal 1 kali');
+        return null;
+      }
+      if (!selectedMethod) {
+        setMethodError('Pilih metode pembayaran terlebih dahulu');
+        showToast('Pilih metode pembayaran terlebih dahulu');
+        return null;
+      }
+    }
+
+    const programIdNum = Number(resolvedProgramId || '3');
+    const cleanAtasNama = atasNama.trim();
+    const cleanPrayer = prayer.trim();
+
+    const payload: StoreRutinPayload = {
+      program_id: Number.isFinite(programIdNum) && programIdNum > 0 ? programIdNum : 3,
+      range_type: rangeType,
+      range: buildRangeValue(),
+      time: `${pad(scheduleHour)}:${pad(scheduleMinute)}`,
+      nominal: amount,
+      status: 'Pending',
+      ...(isBayarTab
+        ? {
+            type: 'commitment',
+            payment_method_id: Number(selectedMethod?.id),
+            commitment: Math.max(1, commitment),
+          }
+        : {
+            type: 'default',
+            payment_method_id: 3000,
+            dompet_kebaikan_store: walletBalance,
+          }),
+      ...(!isAuthenticated ? {name: cleanName, phone: cleanPhone} : {}),
+      ...(cleanAtasNama ? {atas_nama: cleanAtasNama} : {}),
+      ...(cleanPrayer ? {doa: cleanPrayer} : {}),
+    };
+
+    setIsSubmitting(true);
+    try {
+      const res = await storeRutin(payload);
+      if (!res.success || !res.data?.invoice) {
+        showToast(res.message || 'Gagal membuat donasi rutin');
+        return null;
+      }
+      return {
+        donationId: String(res.data.id ?? res.data.invoice),
+        invoiceId: res.data.invoice,
+        paymentMethod: isBayarTab
+          ? selectedMethod?.name ?? 'Pembayaran'
+          : 'Saku Kebaikan',
+        paymentMethodType: selectedMethod?.type,
+        paymentMethodLogoUrl: selectedMethod?.logoUrl,
+        accountNumber: res.data.account_number,
+        bankName: res.data.bank_name,
+        amount: totalPayable,
+        adminFee: 0,
+        totalAmount: Number(res.data.total ?? totalPayable),
+        expiredAt: '',
+      };
     } catch {
-      showToast('Tidak dapat terhubung.');
+      showToast('Terjadi kesalahan, coba lagi');
       return null;
     } finally {
       setIsSubmitting(false);
@@ -248,22 +306,26 @@ export function useDonasiRutinSetup({programId}: Params): State & Actions {
   }
 
   return {
+    isAuthenticated,
     activeTab,
+    isBayarTab,
     amount,
+    totalPayable,
     selectedPreset,
-    frequency,
+    rangeType,
+    selectedDay,
+    selectedDate,
+    hourInterval,
     scheduleHour,
     scheduleMinute,
-    isOnBehalfEnabled,
-    onBehalfOf,
-    isPrayerEnabled,
+    commitment,
+    commitmentError,
+    atasNama,
     prayer,
-    repeatCount,
-    repeatCountError,
-    amountError,
-    adminFee: DONATION_ADMIN_FEE,
     donaturName,
     donaturPhone,
+    amountError,
+    dateError,
     paymentMethods,
     isLoadingMethods,
     selectedMethod,
@@ -272,23 +334,28 @@ export function useDonasiRutinSetup({programId}: Params): State & Actions {
     isLoadingWalletBalance,
     isWalletInsufficient,
     isSubmitting,
+    isLocked,
+    isCommitmentLocked,
+    lockedDay,
+    showAtasNama,
+    intentConfig,
     setActiveTab,
     selectPreset,
     setCustomAmount,
-    setFrequency,
+    setRangeType,
+    setSelectedDay,
+    setSelectedDate,
+    setHourInterval,
     setScheduleHour,
     setScheduleMinute,
-    setIsOnBehalfEnabled,
-    setOnBehalfOf,
-    setIsPrayerEnabled,
+    setCommitment,
+    setAtasNama,
     setPrayer,
-    setRepeatCount,
     setDonaturName,
     setDonaturPhone,
     loadPaymentMethods,
     loadWalletBalance,
     selectMethod,
-    submitSaldo,
-    submitBayar,
+    submit,
   };
 }

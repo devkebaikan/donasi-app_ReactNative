@@ -10,7 +10,8 @@ import {
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Icon, type SolarIconComponent} from '@/components/ui/Icon';
 import {
-  ArrowLeft,
+  AltArrowLeft,
+  AltArrowDown,
   MenuDots,
   Play,
   Microphone,
@@ -29,6 +30,7 @@ interface MenuAction {
 }
 
 interface QuranReaderHeaderProps {
+  surahNumber?: number;
   surahName: string;
   isPlayingFullSurah: boolean;
   qariLabel: string;
@@ -43,6 +45,7 @@ interface QuranReaderHeaderProps {
 }
 
 export function QuranReaderHeader({
+  surahNumber,
   surahName,
   isPlayingFullSurah,
   qariLabel,
@@ -95,37 +98,43 @@ export function QuranReaderHeader({
   return (
     <>
       <StatusBar
-        translucent={false}
+        translucent
         backgroundColor={colors.primary[500]}
         barStyle="light-content"
       />
-      <View style={[styles.container, {paddingTop: insets.top + spacing.md}]}>
+      <View style={[styles.container, {paddingTop: insets.top}]}>
         <TouchableOpacity
           style={styles.iconButton}
           onPress={onBack}
           accessibilityRole="button"
           accessibilityLabel="Kembali">
-          <Icon icon={ArrowLeft} size={24} color={colors.neutral[700]} />
+          <Icon icon={AltArrowLeft} size={22} color={colors.neutral[0]} />
         </TouchableOpacity>
 
-        <View style={styles.titleBlock}>
-          <Text style={styles.title} numberOfLines={1}>
-            {surahName}
-          </Text>
+        <TouchableOpacity
+          style={styles.titleBlock}
+          onPress={onPressGoTo}
+          activeOpacity={0.75}
+          accessibilityRole="button"
+          accessibilityLabel={`Pilih surah, sedang membuka ${surahName}`}>
+          <View style={styles.titleRow}>
+            <Text style={styles.title} numberOfLines={1}>
+              {surahNumber ? `${surahNumber}. ${surahName}` : surahName}
+            </Text>
+            <Icon icon={AltArrowDown} size={14} color={colors.neutral[0]} />
+          </View>
           <Text style={styles.subtitle} numberOfLines={1}>
             {subtitle}
           </Text>
-        </View>
+        </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.iconButton}
           onPress={() => setIsMenuOpen(true)}
           accessibilityRole="button"
           accessibilityLabel="Menu surah">
-          {/* Titik tiga berdiri — Solar tidak punya varian vertikal, jadi
-              ikon horizontalnya diputar. */}
           <View style={styles.menuIcon}>
-            <Icon icon={MenuDots} size={24} color={colors.neutral[700]} />
+            <Icon icon={MenuDots} size={22} color={colors.neutral[0]} />
           </View>
         </TouchableOpacity>
       </View>
@@ -171,11 +180,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
-    backgroundColor: colors.neutral[0],
-    borderBottomWidth: 1,
-    borderBottomColor: colors.neutral[100],
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.sm,
+    minHeight: 56,
+    backgroundColor: colors.primary[500],
+    ...shadows.md,
   },
   menuIcon: {
     transform: [{rotate: '90deg'}],
@@ -190,15 +199,20 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
   },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
   title: {
-    fontSize: fontSize.lg,
+    fontSize: fontSize.md,
     fontWeight: fontWeight.bold,
-    color: colors.neutral[900],
+    color: colors.neutral[0],
   },
   subtitle: {
-    fontSize: fontSize.sm,
+    fontSize: fontSize.xs,
     fontWeight: fontWeight.regular,
-    color: colors.neutral[500],
+    color: colors.primary[100],
   },
   backdrop: {
     flex: 1,

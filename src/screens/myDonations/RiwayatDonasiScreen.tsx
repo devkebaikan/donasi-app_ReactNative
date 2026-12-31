@@ -24,7 +24,7 @@ import {formatCurrency} from '@/utils/formatCurrency';
 import {formatDate} from '@/utils/formatDate';
 import {colors} from '@/theme';
 import type {RiwayatDonasiScreenProps} from '@/types/navigation';
-import { HeaderLight } from '@/components/shared/HeaderLight';
+import {TransparentScrollHeader} from '@/components/shared/TransparentScrollHeader';
 
 const STATUS_TABS = [
   {value: '', label: 'Semua'},
@@ -251,12 +251,17 @@ export default function RiwayatDonasiScreen({
   }
 
   return (
-    <View className="flex-1 bg-slate-50" style={{paddingTop: insets.top}}>
-      {/* Top Header */}
-      <HeaderLight title="Riwayat Donasi Saya" onBack={()=> navigation.goBack()}/>
+    <View className="flex-1 bg-slate-50">
+      <TransparentScrollHeader
+        title="Riwayat Donasi Saya"
+        alwaysSolid
+        onBack={() => navigation.goBack()}
+      />
 
       {/* Horizontal Filter Tabs */}
-      <View className="bg-white px-4 py-2.5 border-b border-slate-100">
+      <View
+        style={{marginTop: insets.top + 56}}
+        className="bg-white px-4 py-2.5 border-b border-slate-100">
         <FlatList
           data={STATUS_TABS}
           horizontal

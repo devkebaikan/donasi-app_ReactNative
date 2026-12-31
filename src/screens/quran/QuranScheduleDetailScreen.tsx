@@ -20,7 +20,7 @@ import {QuranConfirmDialog} from '@/components/shared/QuranConfirmDialog';
 import {REPEAT_LABEL} from '@/components/shared/QuranRepeatSelector';
 import {useQuranScheduleDetail} from '@/hooks/useQuranScheduleDetail';
 import type {RootStackNavigationProp, RootStackParamList} from '@/types/navigation';
-import {colors, spacing, radius, fontSize, fontWeight} from '@/theme';
+import {colors, mushaf, spacing, radius, fontSize, fontWeight} from '@/theme';
 
 const MONTHS = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -185,7 +185,7 @@ export default QuranScheduleDetailScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.neutral[0],
+    backgroundColor: mushaf.paper,
   },
   loading: {
     flex: 1,

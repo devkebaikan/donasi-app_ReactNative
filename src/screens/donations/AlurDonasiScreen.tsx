@@ -14,7 +14,6 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import {
-  Wallet,
   InfoCircle,
   ArrowLeft,
   CheckCircle,
@@ -277,11 +276,11 @@ export default function AlurDonasiScreen({
                 accessibilityLabel="Pilih metode pembayaran">
                 <View className="flex-row items-center gap-3 flex-1 min-w-0 mr-2">
                   {isWalletType ? (
-                    <View className="w-7 h-7 rounded bg-primary-50 items-center justify-center">
-                      <Icon
-                        icon={Wallet}
-                        size={18}
-                        color={colors.primary[500]}
+                    <View className="w-7 h-7 rounded bg-primary-50 items-center justify-center p-1">
+                      <Image
+                        source={require('@/assets/images/icons/wallet.png')}
+                        className="w-full h-full"
+                        resizeMode="contain"
                       />
                     </View>
                   ) : selectedMethod?.image_url || selectedMethod?.logoUrl ? (
@@ -328,7 +327,11 @@ export default function AlurDonasiScreen({
             {isWalletType && (
               <View className="flex-row items-center justify-between bg-primary-50 rounded-lg px-4 py-3 border border-primary-100 mt-1">
                 <View className="flex-row items-center gap-2">
-                  <Icon icon={Wallet} size={16} color={colors.primary[600]} />
+                  <Image
+                    source={require('@/assets/images/icons/wallet.png')}
+                    className="w-4 h-4"
+                    resizeMode="contain"
+                  />
                   <Text className="text-xs text-primary-700 font-medium">
                     Saldo Saku Kebaikan
                   </Text>
